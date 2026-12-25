@@ -1,0 +1,1 @@
+void emitWebLibrarySmokeTrace(String message) {}
