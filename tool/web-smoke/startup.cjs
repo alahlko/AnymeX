@@ -16,7 +16,10 @@ function flutterPreferenceScript() {
   };
 
   for (const [key, value] of Object.entries(preferences)) {
-    localStorage.setItem(`flutter.${key}`, JSON.stringify({ val: value }));
+    localStorage.setItem(
+      `flutter.${key}`,
+      JSON.stringify(JSON.stringify({ val: value })),
+    );
   }
 }
 
@@ -113,7 +116,7 @@ async function finishGuestOnboarding(smoke) {
   try {
     await page.waitForFunction(() => {
       const raw = localStorage.getItem('flutter.isFirstTime');
-      return raw != null && JSON.parse(raw).val === false;
+      return raw != null && JSON.parse(JSON.parse(raw)).val === false;
     }, null, { timeout: 20000 });
   } catch (error) {
     const state = await page.evaluate(() => ({
