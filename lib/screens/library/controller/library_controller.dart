@@ -107,6 +107,10 @@ class LibraryController extends GetxController {
     _customListsSubscription?.cancel();
     final requestedType = type.value;
     final generation = ++_customListsSubscriptionGeneration;
+    _logWebLibrarySmoke(
+      'lists-subscribe controller=$hashCode type=${requestedType.name} '
+      'generation=$generation',
+    );
     _customListsSubscription = offlineStorage
         .watchCustomLists(requestedType)
         .listen((lists) {
@@ -310,6 +314,10 @@ class LibraryController extends GetxController {
   }
 
   void switchCategory(ItemType typ) {
+    _logWebLibrarySmoke(
+      'category-switch controller=$hashCode current=${type.value.name} '
+      'requested=${typ.name}',
+    );
     if (type.value == typ) return;
 
     _isSwitchingCategory = true;
@@ -335,6 +343,10 @@ class LibraryController extends GetxController {
     rawItems.clear();
     isLoading.value = true;
 
+    _logWebLibrarySmoke(
+      'category-switched controller=$hashCode current=${type.value.name} '
+      'listIndex=${selectedListIndex.value}',
+    );
     _setupCustomListsSubscription();
 
     Future.microtask(savePreferences);
