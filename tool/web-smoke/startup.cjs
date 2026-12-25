@@ -137,7 +137,7 @@ async function verifyProfileJourney(smoke) {
   await clickIdentifier(page, 'anymex-incognito');
   await page.waitForFunction(() => {
     const raw = localStorage.getItem('flutter.incognitoMode');
-    return raw != null && JSON.parse(raw).val === true;
+    return raw != null && JSON.parse(JSON.parse(raw)).val === true;
   }, null, { timeout: 10000 });
 
   await clickIdentifier(page, 'anymex-open-extensions');
