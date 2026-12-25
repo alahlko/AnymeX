@@ -1174,7 +1174,6 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
 
     return Semantics(
       identifier: 'anymex-search-input',
-      textField: true,
       child: AnymeXSearchBar(
       controller: _searchController,
       focusNode: _searchFocusNode,
