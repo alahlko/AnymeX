@@ -463,9 +463,10 @@ class SettingsSheet extends StatelessWidget {
   Widget _buildQuickActionButtons(BuildContext context) {
     final colors = context.colors;
     final currentService = serviceHandler.serviceType.value;
-    final showExtensions = (Platform.isAndroid || Platform.isIOS) ||
-        (kDebugMode &&
-            (Platform.isWindows || Platform.isMacOS || Platform.isLinux));
+    final showExtensions = !kIsWeb &&
+        ((Platform.isAndroid || Platform.isIOS) ||
+            (kDebugMode &&
+                (Platform.isWindows || Platform.isMacOS || Platform.isLinux)));
     final extensionCount =
         Get.find<SourceController>().extensionUpdatesCount.value;
 

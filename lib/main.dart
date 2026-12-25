@@ -335,6 +335,8 @@ void _initializeGetxController() {
   if (kIsWeb) {
     register('ThemeController', () => Get.put(ThemeController(), permanent: true));
     register('Settings', () => Get.put(Settings(), permanent: true));
+    register('DiscordRPCController',
+        () => Get.put(DiscordRPCController(), permanent: true));
     register('LocaleController', () => Get.put(LocaleController(), permanent: true));
     register('CacheController', () => Get.put(CacheController(), permanent: true));
     register('OfflineStorageController', () => Get.put(OfflineStorageController(), permanent: true));

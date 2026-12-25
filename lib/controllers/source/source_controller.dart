@@ -22,6 +22,7 @@ import 'package:anymex/screens/extensions/widgets/plugin_manager.dart';
 import 'package:anymex_extension_runtime_bridge/anymex_extension_runtime_bridge.dart'
     hide isar;
 import 'package:anymex_extension_runtime_bridge/Services/Aniyomi/Models/Source.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:isar_community/isar.dart';
@@ -260,7 +261,7 @@ class SourceController extends GetxController implements BaseService {
     Future.delayed(const Duration(seconds: 8), () {
       if (isClosed) return;
       unawaited(checkForUpdates());
-      unawaited(checkBridgeUpdate());
+      if (!kIsWeb) unawaited(checkBridgeUpdate());
     });
   }
 
@@ -648,6 +649,7 @@ class SourceController extends GetxController implements BaseService {
 
   Future<void> checkBridgeUpdate() async {
     try {
+      if (kIsWeb) return;
       if (Platform.isAndroid &&
           await AnymeXRuntimeBridge.isLoadedFromStorage()) {
         return;

@@ -5,6 +5,7 @@ import 'dart:ui' show PlatformDispatcher;
 
 import 'package:anymex/controllers/services/storage/anymex_cache_manager.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:palette_generator/palette_generator.dart';
 
@@ -141,7 +142,7 @@ class _AnymeXImageState extends State<AnymeXImage> {
   }
 
   Future<void> _resolveHeaders() async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     final sourceId = widget.sourceId;
     if (_isAniyomiSource(sourceId)) {
       if (mounted) {
@@ -192,7 +193,8 @@ class _AnymeXImageState extends State<AnymeXImage> {
   Widget build(BuildContext context) {
     final isBase64 = _cachedBytes != null;
     final isNetworkImage = isNetworkImageUrl(widget.imageUrl);
-    final isAniyomi = Platform.isAndroid && _isAniyomiSource(widget.sourceId);
+    final isAniyomi =
+        !kIsWeb && Platform.isAndroid && _isAniyomiSource(widget.sourceId);
 
     Widget imageContent;
 
@@ -268,6 +270,26 @@ class _AnymeXImageState extends State<AnymeXImage> {
         (widget.height != null && widget.height!.isFinite && widget.height! > 0
             ? (widget.height! * dpr).round()
             : null);
+    if (kIsWeb) {
+      return Image.network(
+        imageUrl,
+        width: widget.width,
+        height: widget.height,
+        filterQuality: FilterQuality.low,
+        fit: widget.fit,
+        alignment: widget.alignment,
+        color: widget.color,
+        colorBlendMode: widget.color != null ? BlendMode.color : null,
+        webHtmlElementStrategy: WebHtmlElementStrategy.fallback,
+        loadingBuilder: (context, child, progress) => progress == null
+            ? child
+            : _placeholder(context),
+        errorBuilder: (_, __, ___) =>
+            widget.errorImage == null || widget.errorImage!.isEmpty
+                ? _fallback(context)
+                : _errorImage(widget.errorImage!),
+      );
+    }
     return CachedNetworkImage(
       cacheManager: AnymeXCacheManager.instance,
       imageUrl: imageUrl,
@@ -296,6 +318,7 @@ class _AnymeXImageState extends State<AnymeXImage> {
   }
 
   Widget _fileImage(String imagePath) {
+    if (kIsWeb) return _fallback(context);
     final dpr = PlatformDispatcher.instance.views.isEmpty
         ? 2.0
         : PlatformDispatcher.instance.views.first.devicePixelRatio.clamp(1.0, 3.0);
@@ -339,6 +362,7 @@ class _AnymeXImageState extends State<AnymeXImage> {
     }
 
     if (isNetworkImageUrl(imageUrl)) {
+      if (kIsWeb) return _networkImage(imageUrl);
       final dpr = PlatformDispatcher.instance.views.isEmpty
           ? 2.0
           : PlatformDispatcher.instance.views.first.devicePixelRatio.clamp(1.0, 3.0);
