@@ -252,7 +252,9 @@ class BrowserLibraryStore {
     required int expectedRevision,
   }) {
     if (mediaId.trim().isEmpty || mediaId == '0') {
-      throw ArgumentError.value(mediaId, 'mediaId');
+      return Future<BrowserLibrarySnapshot>.error(
+        ArgumentError.value(mediaId, 'mediaId'),
+      );
     }
     final key = mediaRecordKey(
       itemType: type,
