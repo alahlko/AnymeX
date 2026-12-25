@@ -61,7 +61,7 @@ jobs:
         run: flutter test --platform chrome --no-pub test/browser_library_store_test.dart
 
       - name: Test AniList media format mapping
-        run: flutter test --no-pub test/anilist_media_mapping_test.dart
+        run: flutter test --platform chrome --no-pub test/anilist_media_mapping_test.dart
 
       - name: Build release JavaScript
         run: flutter build web --release --no-pub --no-wasm-dry-run --no-web-resources-cdn
