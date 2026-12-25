@@ -227,11 +227,19 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
   await search.waitFor({ state: 'visible', timeout: 20000 });
   const requestStart = aniListEvents.length;
   await search.click();
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute('data-semantics-role') === 'text-field',
+    null,
+    { timeout: 10000 },
+  );
   await page.keyboard.type(title);
   await page.keyboard.press('Enter');
-  const searchResult = page.locator(
-    `[flt-semantics-identifier="anymex-search-result-${mediaId}"]`,
-  ).first();
+  assert.equal(
+    await search.inputValue(),
+    title,
+    `${label}: browser keyboard did not enter the full search query`,
+  );
+  const searchResult = page.getByText(title, { exact: true }).last();
   try {
     await searchResult.waitFor({ state: 'visible', timeout: 20000 });
   } catch (error) {
