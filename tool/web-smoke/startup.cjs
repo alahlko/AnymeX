@@ -53,6 +53,16 @@ async function clickIdentifier(page, identifier) {
       )
         .map((element) => element.getAttribute('flt-semantics-identifier'))
         .slice(-100),
+      libraryTypes: Array.from(
+        document.querySelectorAll(
+          '[flt-semantics-identifier^="anymex-library-type-"]',
+        ),
+      ).map((element) => ({
+        id: element.getAttribute('flt-semantics-identifier'),
+        ariaSelected: element.getAttribute('aria-selected'),
+        ariaPressed: element.getAttribute('aria-pressed'),
+        outerHTML: element.outerHTML.slice(0, 500),
+      })),
     })).catch(() => ({ pageText: '', identifiers: [] }));
     throw new Error(
       `Flutter control ${identifier} did not appear: ${JSON.stringify(state)}`,
@@ -305,6 +315,16 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
       )
         .map((element) => element.getAttribute('flt-semantics-identifier'))
         .slice(-100),
+      libraryTypes: Array.from(
+        document.querySelectorAll(
+          '[flt-semantics-identifier^="anymex-library-type-"]',
+        ),
+      ).map((element) => ({
+        id: element.getAttribute('flt-semantics-identifier'),
+        ariaSelected: element.getAttribute('aria-selected'),
+        ariaPressed: element.getAttribute('aria-pressed'),
+        outerHTML: element.outerHTML.slice(0, 500),
+      })),
     })).catch(() => ({ pageText: '', identifiers: [] }));
     throw new Error(
       `${label}: saved ${itemType} did not appear in Library: ${JSON.stringify(state)}`,
