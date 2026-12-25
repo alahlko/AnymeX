@@ -5,6 +5,7 @@ import 'package:anymex/controllers/theme.dart';
 import 'package:anymex/utils/theme_extensions.dart';
 import 'package:anymex/widgets/anymex_widgets/anymex_header.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:shimmer/shimmer.dart';
@@ -120,7 +121,7 @@ class AnymeXScaffold extends StatelessWidget {
   static final Map<String, bool> _liquidBgExistsCache = {};
 
   static bool _liquidBgExists(String path) {
-    if (path.isEmpty) return false;
+    if (kIsWeb || path.isEmpty) return false;
     return _liquidBgExistsCache.putIfAbsent(
         path, () => File(path).existsSync());
   }
@@ -161,7 +162,6 @@ class AnymeXScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final settings = Get.find<Settings>();
-    final isDesktop = Platform.isWindows;
     final isOled = this.isOled ?? Get.find<ThemeController>().isOled;
 
     final resolvedBody = showHeader

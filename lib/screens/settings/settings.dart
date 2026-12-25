@@ -63,22 +63,25 @@ class _SettingsPageState extends State<SettingsPage> {
 
   @override
   Widget build(BuildContext context) {
-    return AnymeXScaffold(
-      resizeToAvoidBottomInset: false,
-      showHeader: true,
-      headerTitle: context.l10n.labelSettings,
-      headerEnableSearch: true,
-      headerSearchController: _search.textController,
-      headerSearchHint: context.l10n.settingsSearchHint,
-      onHeaderSearchChanged: (value) => setState(() {}),
-      onHeaderSearchClear: () => setState(() {}),
-      body: Builder(
-        builder: (ctx) {
-          final headerHeight = AnymeXHeaderScope.of(ctx);
-          return _isSearching
-              ? _buildSearchResults(headerHeight)
-              : _buildCategoryList(headerHeight);
-        },
+    return Semantics(
+      identifier: 'anymex-settings-page',
+      child: AnymeXScaffold(
+        resizeToAvoidBottomInset: false,
+        showHeader: true,
+        headerTitle: context.l10n.labelSettings,
+        headerEnableSearch: true,
+        headerSearchController: _search.textController,
+        headerSearchHint: context.l10n.settingsSearchHint,
+        onHeaderSearchChanged: (value) => setState(() {}),
+        onHeaderSearchClear: () => setState(() {}),
+        body: Builder(
+          builder: (ctx) {
+            final headerHeight = AnymeXHeaderScope.of(ctx);
+            return _isSearching
+                ? _buildSearchResults(headerHeight)
+                : _buildCategoryList(headerHeight);
+          },
+        ),
       ),
     );
   }

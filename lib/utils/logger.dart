@@ -92,7 +92,7 @@ class Logger {
     if (_isInitialized) return;
     try {
       _isInitialized = true;
-      _initMethodChannelHandler();
+      if (!kIsWeb) _initMethodChannelHandler();
       await _ensureLogFileReady(customPath: _currentCustomPath);
       _writeToFileEnabled = _fileSink != null;
       await _logInitializationDetails();
@@ -550,9 +550,11 @@ class Logger {
     try {
       final pkg = await PackageInfo.fromPlatform();
       final deviceInfo = DeviceInfoPlugin();
-      String deviceDetails = '';
+      String deviceDetails = kIsWeb ? 'Platform: Web\n' : '';
 
-      if (Platform.isAndroid) {
+      if (kIsWeb) {
+        // The browser has no dart:io or native device-info platform surface.
+      } else if (Platform.isAndroid) {
         final info = await deviceInfo.androidInfo;
         deviceDetails = '''
 Device: ${info.manufacturer} ${info.model}

@@ -170,24 +170,27 @@ class _ExtensionScreenState extends State<ExtensionScreen>
         ],
         const SizedBox(height: 12),
         if (kIsWeb) ...[
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                color: theme.surfaceContainerHighest.withValues(alpha: 0.5),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(Icons.info_outline_rounded, color: theme.primary),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(context.l10n.webExtensionRuntimeUnavailable),
-                    ),
-                  ],
+          Semantics(
+            identifier: 'anymex-extension-availability',
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: theme.surfaceContainerHighest.withValues(alpha: 0.5),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(Icons.info_outline_rounded, color: theme.primary),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(context.l10n.webExtensionRuntimeUnavailable),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),

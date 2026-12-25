@@ -83,7 +83,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   bool _backgroundSyncGranted = false;
   bool _installGranted = false;
 
-  bool get _hasPermissionsStep => Platform.isAndroid || kDebugMode;
+  bool get _hasPermissionsStep =>
+      !kIsWeb && (Platform.isAndroid || kDebugMode);
   int get _totalSteps => _hasPermissionsStep ? 5 : 4;
 
   static const List<
@@ -161,7 +162,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     _promptToRateOnCompletion =
         General.promptToRateOnCompletion.get<bool>(true);
     _selectedFolderPath = _settings.downloadPath.value;
-    if (Platform.isAndroid || kDebugMode) {
+    if (!kIsWeb && (Platform.isAndroid || kDebugMode)) {
       _refreshPermissionStatus();
     }
   }
@@ -176,7 +177,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   Future<void> _refreshPermissionStatus() async {
     try {
       final path = _settings.downloadPath.value;
-      if (!Platform.isAndroid) {
+      if (kIsWeb || !Platform.isAndroid) {
         if (mounted) setState(() => _selectedFolderPath = path);
         return;
       }
@@ -209,19 +210,19 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   }
 
   Future<void> _requestNotificationPermission() async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     final status = await Permission.notification.request();
     if (mounted) setState(() => _notificationsGranted = status.isGranted);
   }
 
   Future<void> _requestBackgroundSyncPermission() async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     final status = await Permission.scheduleExactAlarm.request();
     if (mounted) setState(() => _backgroundSyncGranted = status.isGranted);
   }
 
   Future<void> _requestInstallPermission() async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     final status = await Permission.requestInstallPackages.request();
     if (mounted) setState(() => _installGranted = status.isGranted);
     if (!status.isGranted) {
@@ -369,15 +370,17 @@ class _OnboardingScreenState extends State<OnboardingScreen>
       0 => (context.l10n.welcomeToAnymex, context.l10n.onboardingTagline),
       1 => (
           context.l10n.onboardingChooseServiceTitle,
-          context.l10n.onboardingChooseServiceSubtitle,
+          kIsWeb
+              ? context.l10n.onboardingWebCatalogSubtitle
+              : context.l10n.onboardingChooseServiceSubtitle,
         ),
       2 => (
           context.l10n.onboardingWhatDoYouTrackTitle,
           context.l10n.onboardingWhatDoYouTrackSubtitle,
         ),
       3 => (
-          'Make it yours',
-          'Customize tracking prompts, library sync, and connected extras.',
+          context.l10n.onboardingCustomizeTitle,
+          context.l10n.onboardingCustomizeSubtitle,
         ),
       _ => (
           context.l10n.onboardingPermissionsTitle,
@@ -646,6 +649,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
               },
               items: [
                 for (final opt in _trackerOptions)
+                  if (!kIsWeb || opt.type != ServicesType.offline)
                   AnymeXGridItem<ServicesType>(
                     value: opt.type,
                     label: opt.type == ServicesType.offline
@@ -717,7 +721,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             ),
           ),
           const SizedBox(height: 12),
-          if (canSignIn) ...[
+          if (canSignIn && !kIsWeb) ...[
             _buildCard(
               padding: const EdgeInsets.all(14),
               child: Row(
@@ -795,15 +799,16 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             ),
             const SizedBox(height: 12),
           ],
-          AnymeXTile(
-            icon: Icons.restore_rounded,
-            title: context.l10n.onboardingRestoreBackup,
-            subtitle: context.l10n.onboardingRestoreBackupSubtitle,
-            borderRadius: BorderRadius.circular(22),
-            backgroundColor:
-                colors.surfaceContainerHighest.opaque(0.25, iReallyMeanIt: true),
-            onTap: () => navigate(() => const BackupRestorePage()),
-          ),
+          if (!kIsWeb)
+            AnymeXTile(
+              icon: Icons.restore_rounded,
+              title: context.l10n.onboardingRestoreBackup,
+              subtitle: context.l10n.onboardingRestoreBackupSubtitle,
+              borderRadius: BorderRadius.circular(22),
+              backgroundColor: colors.surfaceContainerHighest
+                  .opaque(0.25, iReallyMeanIt: true),
+              onTap: () => navigate(() => const BackupRestorePage()),
+            ),
         ],
       ),
     );
@@ -935,8 +940,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   Widget _buildCustomizeStep() {
     final colors = context.colors;
     final hasDiscordRpc = Get.isRegistered<DiscordRPCController>();
-    final isDesktop =
-        Platform.isWindows || Platform.isLinux || Platform.isMacOS || kDebugMode;
+    final isDesktop = !kIsWeb &&
+        (Platform.isWindows || Platform.isLinux || Platform.isMacOS || kDebugMode);
 
     return SingleChildScrollView(
       physics: const BouncingScrollPhysics(),
@@ -1039,9 +1044,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                 }),
               AnymeXTile(
                 icon: Icons.cloud_sync_outlined,
-                title: 'Cloud Sync',
-                subtitle:
-                    'Keep your library and settings in sync across devices',
+                title: context.l10n.cloudSync,
+                subtitle: context.l10n.onboardingCloudSyncSubtitle,
                 onTap: () => navigate(() => const SettingsCloudSync()),
               ),
             ],
@@ -1230,21 +1234,24 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             ),
           )
         else
-          Material(
-            color: colors.surfaceContainerHighest
-                .opaque(0.4, iReallyMeanIt: true),
-            shape: const StadiumBorder(),
-            clipBehavior: Clip.antiAlias,
-            child: InkWell(
-              onTap: _completeOnboarding,
-              child: Padding(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
-                child: AnymeXText(
-                  context.l10n.actionSkip,
-                  size: 14,
-                  variant: TextVariant.semiBold,
-                  color: colors.onSurfaceVariant,
+          Semantics(
+            identifier: 'anymex-onboarding-skip',
+            child: Material(
+              color: colors.surfaceContainerHighest
+                  .opaque(0.4, iReallyMeanIt: true),
+              shape: const StadiumBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: _completeOnboarding,
+                child: Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+                  child: AnymeXText(
+                    context.l10n.actionSkip,
+                    size: 14,
+                    variant: TextVariant.semiBold,
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
               ),
             ),
@@ -1270,33 +1277,36 @@ class _OnboardingScreenState extends State<OnboardingScreen>
           ],
         ),
         const Spacer(),
-        Material(
-          color: colors.primary,
-          shape: const StadiumBorder(),
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: _goNext,
-            child: Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  AnymeXText(
-                    isLast ? context.l10n.getStarted : context.l10n.actionNext,
-                    size: 14.5,
-                    variant: TextVariant.bold,
-                    color: colors.onPrimary,
-                  ),
-                  const SizedBox(width: 6),
-                  Icon(
-                    isLast
-                        ? Icons.check_rounded
-                        : Icons.arrow_forward_rounded,
-                    size: 18,
-                    color: colors.onPrimary,
-                  ),
-                ],
+        Semantics(
+          identifier: 'anymex-onboarding-next',
+          child: Material(
+            color: colors.primary,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: _goNext,
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 15),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AnymeXText(
+                      isLast ? context.l10n.getStarted : context.l10n.actionNext,
+                      size: 14.5,
+                      variant: TextVariant.bold,
+                      color: colors.onPrimary,
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(
+                      isLast
+                          ? Icons.check_rounded
+                          : Icons.arrow_forward_rounded,
+                      size: 18,
+                      color: colors.onPrimary,
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

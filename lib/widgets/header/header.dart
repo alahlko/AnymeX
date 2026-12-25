@@ -418,15 +418,17 @@ class HeaderProfileAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final profileData = Get.find<ServiceHandler>();
-    return AnymexOnTap(
-      onTap: () => SettingsSheet.show(context),
-      child: GestureDetector(
-        onLongPress: () {
-          if (profileData.isLoggedIn.value) {
-            navigate(() => const ProfilePage());
-          }
-        },
-        child: Obx(() {
+    return Semantics(
+      identifier: 'anymex-profile-header',
+      child: AnymexOnTap(
+        onTap: () => SettingsSheet.show(context),
+        child: GestureDetector(
+          onLongPress: () {
+            if (profileData.isLoggedIn.value) {
+              navigate(() => const ProfilePage());
+            }
+          },
+          child: Obx(() {
           final count =
               Get.find<SourceController>().extensionUpdatesCount.value;
           int unread = 0;
@@ -479,7 +481,8 @@ class HeaderProfileAvatar extends StatelessWidget {
             );
           }
           return avatar;
-        }),
+          }),
+        ),
       ),
     );
   }

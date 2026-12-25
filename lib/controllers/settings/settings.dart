@@ -821,6 +821,7 @@ class Settings extends GetxController {
   }
 
   static void applyImmersiveMode(bool enable) {
+    if (kIsWeb) return;
     if (enable) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
     } else {

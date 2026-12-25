@@ -5,6 +5,7 @@ import 'package:anymex/controllers/custom_logo/custom_logo_service.dart';
 import 'package:anymex/database/data_keys/keys.dart';
 import 'package:anymex/models/logo_animation_type.dart';
 import 'package:anymex/utils/theme_extensions.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:anymex/widgets/anymex_widgets/anymex_text.dart';
@@ -174,8 +175,9 @@ class _AnymeXAnimatedLogoState extends State<AnymeXAnimatedLogo>
   @override
   Widget build(BuildContext context) {
     final isOriginal = _shouldUseOriginalSize();
-    final isCustom =
-        _customLogoPath != null && File(_customLogoPath!).existsSync();
+    final isCustom = !kIsWeb &&
+        _customLogoPath != null &&
+        File(_customLogoPath!).existsSync();
 
     if (isCustom && isOriginal) {
       return AnimatedBuilder(
@@ -204,7 +206,9 @@ class _AnymeXAnimatedLogoState extends State<AnymeXAnimatedLogo>
   }
 
   Widget _buildAnimatedLogo() {
-    if (_customLogoPath != null && File(_customLogoPath!).existsSync()) {
+    if (!kIsWeb &&
+        _customLogoPath != null &&
+        File(_customLogoPath!).existsSync()) {
       return _buildCustomLogoFile(_customLogoPath!);
     }
 

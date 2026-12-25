@@ -18,6 +18,7 @@ import 'package:anymex/models/Service/base_service.dart';
 import 'package:anymex/models/Service/online_service.dart';
 import 'package:anymex/utils/logger.dart';
 import 'package:anymex_extension_runtime_bridge/Models/Source.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -298,7 +299,10 @@ class ServiceHandler extends GetxController {
     final idx = ServiceKeys.serviceType
         .get<int>(0)
         .clamp(0, ServicesType.values.length - 1);
-    serviceType.value = ServicesType.values[idx];
+    final storedService = ServicesType.values[idx];
+    serviceType.value = kIsWeb && storedService == ServicesType.offline
+        ? ServicesType.anilist
+        : storedService;
   }
 
   @override
@@ -332,6 +336,7 @@ class ServiceHandler extends GetxController {
   void clearState() => service.clearState();
 
   void changeService(ServicesType type) {
+    if (kIsWeb && type == ServicesType.offline) return;
     final wasOffline = serviceType.value == ServicesType.offline;
     ServiceKeys.serviceType.set(type.index);
     serviceType.value = type;

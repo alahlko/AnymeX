@@ -1,0 +1,196 @@
+'use strict';
+
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+
+const baseUrl = process.argv[2] || 'http://127.0.0.1:8765/';
+const baseOrigin = new URL(baseUrl).origin;
+const inviteLinksUrl =
+  'https://raw.githubusercontent.com/RyanYuuki/AnymeX/main/github_assets/links.json';
+
+function flutterPreferenceScript() {
+  const preferences = {
+    joinDialogShowCount: 3,
+    hasShownHomeDonationDialog: true,
+    dontShowDonationDialog: true,
+  };
+
+  for (const [key, value] of Object.entries(preferences)) {
+    localStorage.setItem(`flutter.${key}`, JSON.stringify({ val: value }));
+  }
+}
+
+async function enableFlutterAccessibility(page) {
+  const prompt = page.getByRole('button', { name: /enable accessibility/i });
+  if (await prompt.count()) {
+    await prompt.focus();
+    await page.keyboard.press('Enter');
+  }
+
+  await page
+    .locator('[flt-semantics-identifier="anymex-onboarding-next"]')
+    .waitFor({ state: 'visible', timeout: 30000 });
+}
+
+async function clickIdentifier(page, identifier) {
+  const target = page.locator(
+    `[flt-semantics-identifier="${identifier}"]`,
+  ).first();
+  await target.waitFor({ state: 'visible', timeout: 20000 });
+  await target.click({ timeout: 10000 });
+}
+
+async function assertNoRuntimeError(page, pageErrors) {
+  assert.deepEqual(pageErrors, [], 'Browser reported uncaught JavaScript errors');
+
+  const errorText = await page.locator('body').innerText().catch(() => '');
+  const runtimeError = /something went wrong|fluttererror|lateinitializationerror|nosuchmethoderror|null check operator used on a null value/i;
+  assert.equal(runtimeError.test(errorText), false, 'Flutter displayed a runtime error');
+}
+
+async function createSmokePage(browser, label, viewport) {
+  const context = await browser.newContext({ viewport });
+  await context.addInitScript(flutterPreferenceScript);
+  await context.route('**/*', async (route) => {
+    const requestUrl = new URL(route.request().url());
+    if (requestUrl.href === inviteLinksUrl) {
+      await route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ showJoinDialog: false }),
+      });
+      return;
+    }
+
+    if (requestUrl.origin !== baseOrigin) {
+      await route.abort('blockedbyclient');
+      return;
+    }
+    await route.continue();
+  });
+
+  const page = await context.newPage();
+  const pageErrors = [];
+  const sameOriginFailures = [];
+  page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('response', (response) => {
+    if (new URL(response.url()).origin === baseOrigin && response.status() >= 400) {
+      sameOriginFailures.push(`${response.status()} ${response.url()}`);
+    }
+  });
+
+  await page.goto(baseUrl, { waitUntil: 'domcontentloaded' });
+  await page.locator('flutter-view').waitFor({ timeout: 30000 });
+  await enableFlutterAccessibility(page);
+  await assertNoRuntimeError(page, pageErrors);
+
+  return { context, page, pageErrors, sameOriginFailures, label };
+}
+
+async function finishGuestOnboarding(smoke) {
+  const { page, pageErrors } = smoke;
+  for (let step = 0; step < 4; step += 1) {
+    if (step === 1) {
+      await page.getByText('Choose a catalog to browse as a guest.').waitFor({
+        state: 'visible',
+        timeout: 10000,
+      });
+    }
+    await clickIdentifier(page, 'anymex-onboarding-next');
+    await page.waitForTimeout(360);
+    await assertNoRuntimeError(page, pageErrors);
+  }
+
+  await page.waitForFunction(() => {
+    const raw = localStorage.getItem('flutter.isFirstTime');
+    return raw != null && JSON.parse(raw).val === false;
+  }, null, { timeout: 20000 });
+}
+
+async function verifyProfileJourney(smoke) {
+  const { page, pageErrors, label } = smoke;
+  const profileIdentifier =
+    label === 'desktop' ? 'anymex-profile-rail' : 'anymex-profile-header';
+
+  await clickIdentifier(page, profileIdentifier);
+  await clickIdentifier(page, 'anymex-incognito');
+  await page.waitForFunction(() => {
+    const raw = localStorage.getItem('flutter.incognitoMode');
+    return raw != null && JSON.parse(raw).val === true;
+  }, null, { timeout: 10000 });
+
+  await clickIdentifier(page, 'anymex-open-extensions');
+  const availability = page.locator(
+    '[flt-semantics-identifier="anymex-extension-availability"]',
+  );
+  await availability.waitFor({ state: 'visible', timeout: 20000 });
+  await page.getByText(/browser extension runtime adapter/i).waitFor({
+    state: 'visible',
+    timeout: 10000,
+  });
+  await assertNoRuntimeError(page, pageErrors);
+
+  await clickIdentifier(page, 'anymex-navigate-back');
+  await clickIdentifier(page, profileIdentifier);
+  await clickIdentifier(page, 'anymex-open-settings');
+  await page
+    .locator('[flt-semantics-identifier="anymex-settings-page"]')
+    .waitFor({ state: 'visible', timeout: 20000 });
+  await assertNoRuntimeError(page, pageErrors);
+
+  await clickIdentifier(page, 'anymex-navigate-back');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('flutter-view').waitFor({ timeout: 30000 });
+  await enableFlutterAccessibility(page);
+  await clickIdentifier(page, profileIdentifier);
+  const incognito = page.locator(
+    '[flt-semantics-identifier="anymex-incognito"]',
+  );
+  await incognito.waitFor({ state: 'visible', timeout: 10000 });
+  const enabledSwitch = incognito.locator('[aria-checked="true"]');
+  await enabledSwitch.waitFor({ state: 'attached', timeout: 10000 });
+  await assertNoRuntimeError(page, pageErrors);
+}
+
+async function main() {
+  const browser = await chromium.launch({ headless: true });
+  const smokes = [];
+
+  try {
+    smokes.push(
+      await createSmokePage(browser, 'desktop', {
+        width: 1440,
+        height: 900,
+      }),
+    );
+    await finishGuestOnboarding(smokes[0]);
+    await verifyProfileJourney(smokes[0]);
+
+    smokes.push(
+      await createSmokePage(browser, 'mobile', {
+        width: 390,
+        height: 844,
+      }),
+    );
+    await finishGuestOnboarding(smokes[1]);
+    await verifyProfileJourney(smokes[1]);
+
+    for (const smoke of smokes) {
+      assert.deepEqual(
+        smoke.sameOriginFailures,
+        [],
+        `${smoke.label} browser had failed same-origin release resources`,
+      );
+      await assertNoRuntimeError(smoke.page, smoke.pageErrors);
+      console.log(`${smoke.label}: onboarding, profile, settings, extensions, and persisted preferences passed`);
+    }
+  } finally {
+    for (const smoke of smokes) await smoke.context.close();
+    await browser.close();
+  }
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exitCode = 1;
+});

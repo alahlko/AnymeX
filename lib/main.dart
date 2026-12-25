@@ -238,8 +238,10 @@ void main(List<String> args) async {
     _initializeGetxController();
     if (!kIsWeb) AutoBackupService.instance.init();
 
-    await safeCall(() => initDeepLinkListener(args),
-        errorMessage: 'Failed to initialize deep link listener');
+    if (!kIsWeb) {
+      await safeCall(() => initDeepLinkListener(args),
+          errorMessage: 'Failed to initialize deep link listener');
+    }
 
     await safeCall(() => initializeDateFormatting(),
         errorMessage: 'Failed to initialize date formatting');
@@ -1089,7 +1091,9 @@ class _FilterScreenState extends State<FilterScreen> {
                               return SettingsSheet.show(context);
                             },
                             label: context.l10n.navProfile,
-                            altIcon: Obx(() {
+                            altIcon: Semantics(
+                              identifier: 'anymex-profile-rail',
+                              child: Obx(() {
                               final count = Get.find<SourceController>()
                                   .extensionUpdatesCount
                                   .value;
@@ -1146,7 +1150,9 @@ class _FilterScreenState extends State<FilterScreen> {
                                 );
                               }
                               return avatar;
-                            })),
+                              }),
+                            ),
+                          ),
                         for (final tab in navTabs)
                           _getNavItemForTab(tab, isSimkl, _onItemTapped,
                               isDesktop: true),
@@ -1187,21 +1193,7 @@ class _FilterScreenState extends State<FilterScreen> {
       ];
       final validIndex = _mobileSelectedIndex.clamp(0, mobileRoutes.length - 1);
 
-      return PopScope(
-          canPop: false,
-          onPopInvoked: (bool didPop) async {
-            if (didPop) return;
-            final homeIndex = navTabs.indexOf('Home');
-            if (validIndex != homeIndex && homeIndex != -1) {
-              setState(() {
-                _mobileSelectedIndex = homeIndex;
-              });
-            } else {
-              const MethodChannel("com.ryan.anymex/utils")
-                  .invokeMethod("exitApp");
-            }
-          },
-          child: Scaffold(
+      final mobileScaffold = Scaffold(
             resizeToAvoidBottomInset: false,
             body: Stack(
               children: [
@@ -1231,7 +1223,26 @@ class _FilterScreenState extends State<FilterScreen> {
               ],
             ),
             extendBody: true,
-          ));
+          );
+
+      if (kIsWeb) return mobileScaffold;
+
+      return PopScope(
+        canPop: false,
+        onPopInvoked: (bool didPop) async {
+          if (didPop) return;
+          final homeIndex = navTabs.indexOf('Home');
+          if (validIndex != homeIndex && homeIndex != -1) {
+            setState(() {
+              _mobileSelectedIndex = homeIndex;
+            });
+          } else {
+            const MethodChannel("com.ryan.anymex/utils")
+                .invokeMethod("exitApp");
+          }
+        },
+        child: mobileScaffold,
+      );
     });
   }
 }

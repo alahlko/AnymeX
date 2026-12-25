@@ -1,0 +1,12 @@
+{
+  "name": "anymex-web-smoke",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Browser journey smoke check for the AnymeX Flutter Web release.",
+  "scripts": {
+    "smoke": "node startup.cjs"
+  },
+  "devDependencies": {
+    "playwright": "1.66.0"
+  }
+}

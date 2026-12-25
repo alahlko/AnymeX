@@ -78,10 +78,11 @@ class SettingsSheet extends StatelessWidget {
         'type': ServicesType.extensions,
         'desc': 'Third-party community plugins'
       },
-      {
-        'type': ServicesType.offline,
-        'desc': context.l10n.offlineMode,
-      },
+      if (!kIsWeb)
+        {
+          'type': ServicesType.offline,
+          'desc': context.l10n.offlineMode,
+        },
     ];
 
     AnymeXSheet(
@@ -221,9 +222,10 @@ class SettingsSheet extends StatelessWidget {
     final colors = context.colors;
     final currentService = serviceHandler.serviceType.value;
     final isLoggedIn = serviceHandler.isLoggedIn.value;
-    final userName = serviceHandler.profileData.value.name ?? 'Guest';
+    final userName = serviceHandler.profileData.value.name ?? context.l10n.guest;
     final avatar = serviceHandler.profileData.value.avatar;
-    final canAuth = currentService != ServicesType.extensions &&
+    final canAuth = !kIsWeb &&
+        currentService != ServicesType.extensions &&
         currentService != ServicesType.offline;
     final canOpenProfile =
         isLoggedIn && currentService == ServicesType.anilist;
@@ -327,7 +329,7 @@ class SettingsSheet extends StatelessWidget {
               Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Obx(() {
+              if (!kIsWeb) Obx(() {
                 int unread = 0;
                 if (Get.isRegistered<AnilistAuth>()) {
                   unread += Get.find<AnilistAuth>().unreadAnilistCount.value;
@@ -463,10 +465,10 @@ class SettingsSheet extends StatelessWidget {
   Widget _buildQuickActionButtons(BuildContext context) {
     final colors = context.colors;
     final currentService = serviceHandler.serviceType.value;
-    final showExtensions = !kIsWeb &&
-        ((Platform.isAndroid || Platform.isIOS) ||
-            (kDebugMode &&
-                (Platform.isWindows || Platform.isMacOS || Platform.isLinux)));
+    final showExtensions = kIsWeb ||
+        (Platform.isAndroid || Platform.isIOS) ||
+        (kDebugMode &&
+            (Platform.isWindows || Platform.isMacOS || Platform.isLinux));
     final extensionCount =
         Get.find<SourceController>().extensionUpdatesCount.value;
 
@@ -476,6 +478,7 @@ class SettingsSheet extends StatelessWidget {
       VoidCallback onTap,
       bool isPrimary,
       int badgeCount,
+      String semanticsIdentifier,
     })>[
       (
         label: currentService == ServicesType.offline
@@ -503,6 +506,7 @@ class SettingsSheet extends StatelessWidget {
         },
         isPrimary: true,
         badgeCount: 0,
+        semanticsIdentifier: 'anymex-select-service',
       ),
       if (showExtensions)
         (
@@ -518,8 +522,10 @@ class SettingsSheet extends StatelessWidget {
           },
           isPrimary: false,
           badgeCount: extensionCount,
+          semanticsIdentifier: 'anymex-open-extensions',
         ),
-      (
+      if (!kIsWeb)
+        (
         label: context.l10n.labelDownloads,
         icon: Icon(
           HugeIcons.strokeRoundedDownload04,
@@ -532,6 +538,7 @@ class SettingsSheet extends StatelessWidget {
         },
         isPrimary: false,
         badgeCount: 0,
+        semanticsIdentifier: 'anymex-open-downloads',
       ),
     ];
 
@@ -560,10 +567,12 @@ class SettingsSheet extends StatelessWidget {
                   color: bgColor,
                   borderRadius: radius,
                   clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: btn.onTap,
-                    borderRadius: radius,
-                    child: Padding(
+                  child: Semantics(
+                    identifier: btn.semanticsIdentifier,
+                    child: InkWell(
+                      onTap: btn.onTap,
+                      borderRadius: radius,
+                      child: Padding(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 14,
@@ -609,6 +618,7 @@ class SettingsSheet extends StatelessWidget {
                           ),
                         ],
                       ),
+                      ),
                     ),
                   ),
                 );
@@ -624,25 +634,29 @@ class SettingsSheet extends StatelessWidget {
     return AnymeXSectionBuilder(
       margin: EdgeInsets.zero,
       children: [
-        AnymeXTile(
-          icon: Iconsax.document_download,
-          title: context.l10n.localMedia,
-          subtitle: context.l10n.watchVideoFilesFromDeviceStorage,
-          onTap: () {
-            Get.back();
-            navigate(() => const LocalLibraryPage());
-          },
-        ),
-        AnymeXTile(
-          icon: Icons.people_rounded,
-          title: context.l10n.watchTogether,
-          subtitle: context.l10n.syncWatchPartyWithFriends,
-          onTap: () {
-            Get.back();
-            navigate(() => const WatchiumPage());
-          },
-        ),
-        Obx(() => AnymeXTile.toggle(
+        if (!kIsWeb)
+          AnymeXTile(
+            icon: Iconsax.document_download,
+            title: context.l10n.localMedia,
+            subtitle: context.l10n.watchVideoFilesFromDeviceStorage,
+            onTap: () {
+              Get.back();
+              navigate(() => const LocalLibraryPage());
+            },
+          ),
+        if (!kIsWeb)
+          AnymeXTile(
+            icon: Icons.people_rounded,
+            title: context.l10n.watchTogether,
+            subtitle: context.l10n.syncWatchPartyWithFriends,
+            onTap: () {
+              Get.back();
+              navigate(() => const WatchiumPage());
+            },
+          ),
+        Semantics(
+          identifier: 'anymex-incognito',
+          child: Obx(() => AnymeXTile.toggle(
               icon: settingsController.isIncognito.value
                   ? Iconsax.eye_slash
                   : Iconsax.eye,
@@ -658,14 +672,18 @@ class SettingsSheet extends StatelessWidget {
                 );
               },
             )),
-        AnymeXTile(
-          icon: Iconsax.setting,
-          title: context.l10n.labelSettings,
-          subtitle: context.l10n.appearancePlayerNetwork,
-          onTap: () {
-            Get.back();
-            navigate(() => const SettingsPage());
-          },
+        ),
+        Semantics(
+          identifier: 'anymex-open-settings',
+          child: AnymeXTile(
+            icon: Iconsax.setting,
+            title: context.l10n.labelSettings,
+            subtitle: context.l10n.appearancePlayerNetwork,
+            onTap: () {
+              Get.back();
+              navigate(() => const SettingsPage());
+            },
+          ),
         ),
       ],
     );

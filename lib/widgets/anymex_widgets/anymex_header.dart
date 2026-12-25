@@ -195,28 +195,31 @@ class AnymeXHeaderState extends State<AnymeXHeader> {
           color: theme.colorScheme.onSurface,
           size: 16,
         );
-        return GestureDetector(
-          onTap: () => Navigator.of(context).pop(),
-          behavior: HitTestBehavior.opaque,
-          child: MouseRegion(
-            cursor: SystemMouseCursors.click,
-            child: shapeKind != null
-                ? M3EShapeContainer(
-                    kind: shapeKind,
-                    width: size,
-                    height: size,
-                    color: color,
-                    child: Center(child: icon),
-                  )
-                : Container(
-                    width: size,
-                    height: size,
-                    decoration: BoxDecoration(
+        return Semantics(
+          identifier: 'anymex-navigate-back',
+          child: GestureDetector(
+            onTap: () => Navigator.of(context).pop(),
+            behavior: HitTestBehavior.opaque,
+            child: MouseRegion(
+              cursor: SystemMouseCursors.click,
+              child: shapeKind != null
+                  ? M3EShapeContainer(
+                      kind: shapeKind,
+                      width: size,
+                      height: size,
                       color: color,
-                      shape: BoxShape.circle,
+                      child: Center(child: icon),
+                    )
+                  : Container(
+                      width: size,
+                      height: size,
+                      decoration: BoxDecoration(
+                        color: color,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Center(child: icon),
                     ),
-                    child: Center(child: icon),
-                  ),
+            ),
           ),
         );
       }

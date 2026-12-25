@@ -9,6 +9,7 @@ import 'package:anymex/utils/logger.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:path/path.dart' as p;
 import 'package:anymex/utils/app_directories.dart';
+import 'package:flutter/foundation.dart';
 
 class CustomLogoService {
   static const int maxFileSizeBytes = 20 * 1024 * 1024; // 20 MB
@@ -45,6 +46,7 @@ class CustomLogoService {
   }
 
   static CustomLogo? getSelectedCustomLogo() {
+    if (kIsWeb) return null;
     final selectedId = getSelectedCustomLogoId();
     if (selectedId.isEmpty) return null;
     final logos = getCustomLogos();

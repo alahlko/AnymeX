@@ -28,6 +28,19 @@ jobs:
           channel: stable
           cache: true
 
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: tool/web-smoke/package-lock.json
+
+      - name: Install browser smoke dependencies
+        run: npm ci --prefix tool/web-smoke
+
+      - name: Install headless Chromium
+        working-directory: tool/web-smoke
+        run: npx playwright install --with-deps chromium
+
       - name: Create fixture-only environment file
         run: |
           cat > .env <<'EOF'
@@ -45,7 +58,7 @@ jobs:
         run: flutter pub get --enforce-lockfile
 
       - name: Build release JavaScript
-        run: flutter build web --release --no-pub --no-wasm-dry-run
+        run: flutter build web --release --no-pub --no-wasm-dry-run --no-web-resources-cdn
 
       - name: Inspect emitted fixture configuration
         run: |
@@ -88,7 +101,7 @@ jobs:
           print(f"Inspected {sum(1 for path in root.rglob('*') if path.is_file())} emitted files")
           PY
 
-      - name: Smoke test release in headless Chromium
+      - name: Test responsive guest and profile journeys in Chromium
         run: |
           python3 -m http.server 8765 --directory build/web > /tmp/anymex-web-http.log 2>&1 &
           server_pid=$!
@@ -102,34 +115,7 @@ jobs:
           done
           curl --fail --silent http://127.0.0.1:8765/ > /dev/null
 
-          google-chrome --headless --no-sandbox --disable-gpu \
-            --disable-dev-shm-usage --virtual-time-budget=15000 --dump-dom \
-            http://127.0.0.1:8765/ > /tmp/anymex-web-dom.html \
-            2> /tmp/anymex-web-chrome.log
-
-          python3 - <<'PY'
-          from pathlib import Path
-
-          dom = Path("/tmp/anymex-web-dom.html").read_text(errors="replace").lower()
-          if not any(marker in dom for marker in ("<flutter-view", "<flt-glass-pane", "<canvas")):
-              print(Path("/tmp/anymex-web-chrome.log").read_text(errors="replace")[-12000:])
-              raise SystemExit("Flutter did not attach a renderer to the served release")
-
-          errors = (
-              "uncaught (in promise)",
-              "lateinitializationerror",
-              "nosuchmethoderror",
-              "fluttererror",
-              "null check operator used on a null value",
-          )
-          log = Path("/tmp/anymex-web-chrome.log").read_text(errors="replace").lower()
-          found = [error for error in errors if error in log]
-          if found:
-              print(log[-12000:])
-              raise SystemExit(f"Browser startup logged Flutter runtime errors: {found}")
-
-          print("Flutter renderer attached in headless Chromium")
-          PY
+          node tool/web-smoke/startup.cjs http://127.0.0.1:8765/
 
       - name: Record build metadata
         if: success()
