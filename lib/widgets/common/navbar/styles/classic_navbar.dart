@@ -1,5 +1,7 @@
 import 'package:anymex/l10n/l10n_extension.dart';
+
 import 'dart:ui';
+
 import 'package:anymex/controllers/settings/methods.dart';
 import 'package:anymex/controllers/settings/settings.dart';
 import 'package:anymex/utils/theme_extensions.dart';
@@ -76,13 +78,16 @@ class _ClassicNavBarState extends State<_ClassicNavBar>
       duration: const Duration(milliseconds: 320),
       vsync: this,
     );
-    _indicatorPosition = Tween<double>(
-      begin: widget.currentIndex.toDouble(),
-      end: widget.currentIndex.toDouble(),
-    ).animate(CurvedAnimation(
-      parent: _indicatorController,
-      curve: Curves.easeOutCubic,
-    ));
+    _indicatorPosition =
+        Tween<double>(
+          begin: widget.currentIndex.toDouble(),
+          end: widget.currentIndex.toDouble(),
+        ).animate(
+          CurvedAnimation(
+            parent: _indicatorController,
+            curve: Curves.easeOutCubic,
+          ),
+        );
     _subWidgetController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 220),
@@ -99,13 +104,16 @@ class _ClassicNavBarState extends State<_ClassicNavBar>
     super.didUpdateWidget(oldWidget);
     if (oldWidget.currentIndex != widget.currentIndex) {
       _previousIndex = oldWidget.currentIndex;
-      _indicatorPosition = Tween<double>(
-        begin: _previousIndex.toDouble(),
-        end: widget.currentIndex.toDouble(),
-      ).animate(CurvedAnimation(
-        parent: _indicatorController,
-        curve: Curves.easeOutCubic,
-      ));
+      _indicatorPosition =
+          Tween<double>(
+            begin: _previousIndex.toDouble(),
+            end: widget.currentIndex.toDouble(),
+          ).animate(
+            CurvedAnimation(
+              parent: _indicatorController,
+              curve: Curves.easeOutCubic,
+            ),
+          );
       _indicatorController.forward(from: 0);
 
       if (_hasSubWidget(widget.currentIndex)) {
@@ -130,17 +138,17 @@ class _ClassicNavBarState extends State<_ClassicNavBar>
     final settings = Get.find<Settings>();
     final RxBool translucent = settings.transculentBar.obs;
 
-    final borderRadius = widget.borderRadius ??
+    final borderRadius =
+        widget.borderRadius ??
         BorderRadius.circular(
           widget.isDesktop ? 30.multiplyRadius() : 36.multiplyRadius(),
         );
 
-    final bottomPadding =
-        widget.isDesktop ? 0.0 : MediaQuery.paddingOf(context).bottom;
+    final bottomPadding = widget.isDesktop
+        ? 0.0
+        : MediaQuery.paddingOf(context).bottom;
     final finalMargin = widget.margin != null
-        ? widget.margin!.copyWith(
-            bottom: widget.margin!.bottom + bottomPadding,
-          )
+        ? widget.margin!.copyWith(bottom: widget.margin!.bottom + bottomPadding)
         : EdgeInsets.only(
             left: widget.isDesktop ? 8 : 20,
             right: widget.isDesktop ? 8 : 20,
@@ -154,8 +162,10 @@ class _ClassicNavBarState extends State<_ClassicNavBar>
         decoration: BoxDecoration(
           borderRadius: borderRadius,
           border: Border.all(
-            color:
-                theme.colorScheme.onSurface.opaque(0.12, iReallyMeanIt: true),
+            color: theme.colorScheme.onSurface.opaque(
+              0.12,
+              iReallyMeanIt: true,
+            ),
             width: 0.8,
           ),
           boxShadow: [
@@ -174,10 +184,10 @@ class _ClassicNavBarState extends State<_ClassicNavBar>
             final navContent = Container(
               decoration: BoxDecoration(
                 color: isTranslucent
-                    ? theme.colorScheme.surfaceContainer
-                        .withValues(alpha: 0.3)
-                    : theme.colorScheme.surfaceContainer
-                        .withValues(alpha: 0.95),
+                    ? theme.colorScheme.surfaceContainer.withValues(alpha: 0.3)
+                    : theme.colorScheme.surfaceContainer.withValues(
+                        alpha: 0.95,
+                      ),
                 borderRadius: borderRadius,
               ),
               child: widget.isDesktop
@@ -203,9 +213,10 @@ class _ClassicNavBarState extends State<_ClassicNavBar>
     final itemCount = widget.items.length;
     final currentItem =
         (widget.currentIndex >= 0 && widget.currentIndex < itemCount)
-            ? widget.items[widget.currentIndex]
-            : null;
-    final hasSubWidget = currentItem != null &&
+        ? widget.items[widget.currentIndex]
+        : null;
+    final hasSubWidget =
+        currentItem != null &&
         (currentItem.subWidget != null ||
             (currentItem.subItems != null && currentItem.subItems!.isNotEmpty));
 
@@ -225,21 +236,22 @@ class _ClassicNavBarState extends State<_ClassicNavBar>
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 2),
             child: hasSubWidget
                 ? (currentItem.subWidget != null
-                    ? currentItem.subWidget!
-                    : SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            for (final sub in currentItem.subItems!)
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                                child: _buildSubNavItem(theme, sub),
-                              ),
-                          ],
-                        ),
-                      ))
+                      ? currentItem.subWidget!
+                      : SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (final sub in currentItem.subItems!)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  child: _buildSubNavItem(theme, sub),
+                                ),
+                            ],
+                          ),
+                        ))
                 : const SizedBox.shrink(),
           ),
         ),
@@ -266,13 +278,18 @@ class _ClassicNavBarState extends State<_ClassicNavBar>
                             width: itemWidth - 8,
                             height: 50,
                             decoration: BoxDecoration(
-                              borderRadius:
-                                  BorderRadius.circular(25.multiplyRadius()),
-                              color: theme.colorScheme.primary
-                                  .opaque(0.14, iReallyMeanIt: true),
+                              borderRadius: BorderRadius.circular(
+                                25.multiplyRadius(),
+                              ),
+                              color: theme.colorScheme.primary.opaque(
+                                0.14,
+                                iReallyMeanIt: true,
+                              ),
                               border: Border.all(
-                                color: theme.colorScheme.primary
-                                    .opaque(0.2, iReallyMeanIt: true),
+                                color: theme.colorScheme.primary.opaque(
+                                  0.2,
+                                  iReallyMeanIt: true,
+                                ),
                                 width: 0.6,
                               ),
                             ),
@@ -288,10 +305,14 @@ class _ClassicNavBarState extends State<_ClassicNavBar>
                           child: GestureDetector(
                             onTap: () => item.onTap(index),
                             behavior: HitTestBehavior.opaque,
-                            child: _ClassicMobileNavItem(
-                              item: item,
-                              isSelected: isSelected,
-                              theme: theme,
+                            child: Semantics(
+                              identifier: item.semanticsIdentifier,
+                              button: true,
+                              child: _ClassicMobileNavItem(
+                                item: item,
+                                isSelected: isSelected,
+                                theme: theme,
+                              ),
                             ),
                           ),
                         );
@@ -320,7 +341,8 @@ class _ClassicNavBarState extends State<_ClassicNavBar>
           children: List.generate(itemCount, (index) {
             final item = widget.items[index];
             final isSelected = widget.currentIndex == index;
-            final hasSubItems = isSelected &&
+            final hasSubItems =
+                isSelected &&
                 (item.subWidget != null ||
                     (item.subItems != null && item.subItems!.isNotEmpty));
             return Padding(
@@ -330,28 +352,37 @@ class _ClassicNavBarState extends State<_ClassicNavBar>
                 curve: Curves.easeInOutCubic,
                 decoration: BoxDecoration(
                   color: hasSubItems
-                      ? theme.colorScheme.onSurface
-                          .opaque(0.04, iReallyMeanIt: true)
+                      ? theme.colorScheme.onSurface.opaque(
+                          0.04,
+                          iReallyMeanIt: true,
+                        )
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: hasSubItems
-                        ? theme.colorScheme.onSurface
-                            .opaque(0.08, iReallyMeanIt: true)
+                        ? theme.colorScheme.onSurface.opaque(
+                            0.08,
+                            iReallyMeanIt: true,
+                          )
                         : Colors.transparent,
                     width: 0.8,
                   ),
                 ),
-                padding:
-                    hasSubItems ? const EdgeInsets.all(6) : EdgeInsets.zero,
+                padding: hasSubItems
+                    ? const EdgeInsets.all(6)
+                    : EdgeInsets.zero,
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    _ClassicDesktopNavItem(
-                      item: item,
-                      isSelected: isSelected,
-                      theme: theme,
-                      index: index,
+                    Semantics(
+                      identifier: item.semanticsIdentifier,
+                      button: true,
+                      child: _ClassicDesktopNavItem(
+                        item: item,
+                        isSelected: isSelected,
+                        theme: theme,
+                        index: index,
+                      ),
                     ),
                     AnimatedSize(
                       duration: const Duration(milliseconds: 300),
@@ -367,7 +398,8 @@ class _ClassicNavBarState extends State<_ClassicNavBar>
                                   for (final sub in item.subItems!)
                                     Padding(
                                       padding: const EdgeInsets.symmetric(
-                                          vertical: 2),
+                                        vertical: 2,
+                                      ),
                                       child: _buildSubNavItem(theme, sub),
                                     ),
                               ],
@@ -414,11 +446,7 @@ class _ClassicNavBarState extends State<_ClassicNavBar>
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               if (!active) ...[
-                Icon(
-                  sub.unselectedIcon,
-                  color: iconColor,
-                  size: 16,
-                ),
+                Icon(sub.unselectedIcon, color: iconColor, size: 16),
                 const SizedBox(width: 8),
               ],
               AnymeXText(
@@ -463,8 +491,10 @@ class _ClassicMobileNavItem extends StatelessWidget {
                   key: ValueKey(isSelected),
                   color: isSelected
                       ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurface
-                          .opaque(0.45, iReallyMeanIt: true),
+                      : theme.colorScheme.onSurface.opaque(
+                          0.45,
+                          iReallyMeanIt: true,
+                        ),
                   size: item.iconSize ?? 22,
                 ),
               ),
@@ -479,8 +509,10 @@ class _ClassicMobileNavItem extends StatelessWidget {
                 fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
                 color: isSelected
                     ? theme.colorScheme.primary
-                    : theme.colorScheme.onSurface
-                        .opaque(0.45, iReallyMeanIt: true),
+                    : theme.colorScheme.onSurface.opaque(
+                        0.45,
+                        iReallyMeanIt: true,
+                      ),
                 height: 1.2,
               ),
               child: FittedBox(
@@ -490,12 +522,15 @@ class _ClassicMobileNavItem extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   size: isSelected ? 10.5 : 10,
-                  variant:
-                      isSelected ? TextVariant.semiBold : TextVariant.regular,
+                  variant: isSelected
+                      ? TextVariant.semiBold
+                      : TextVariant.regular,
                   color: isSelected
                       ? theme.colorScheme.primary
-                      : theme.colorScheme.onSurface
-                          .opaque(0.45, iReallyMeanIt: true),
+                      : theme.colorScheme.onSurface.opaque(
+                          0.45,
+                          iReallyMeanIt: true,
+                        ),
                 ),
               ),
             ),
@@ -548,13 +583,14 @@ class _ClassicDesktopNavItemState extends State<_ClassicDesktopNavItem> {
             color: isSelected
                 ? theme.colorScheme.primary.opaque(0.14, iReallyMeanIt: true)
                 : _isHovered
-                    ? theme.colorScheme.onSurface
-                        .opaque(0.06, iReallyMeanIt: true)
-                    : Colors.transparent,
+                ? theme.colorScheme.onSurface.opaque(0.06, iReallyMeanIt: true)
+                : Colors.transparent,
             border: isSelected
                 ? Border.all(
-                    color: theme.colorScheme.primary
-                        .opaque(0.2, iReallyMeanIt: true),
+                    color: theme.colorScheme.primary.opaque(
+                      0.2,
+                      iReallyMeanIt: true,
+                    ),
                     width: 0.6,
                   )
                 : Border.all(color: Colors.transparent, width: 0.6),
@@ -586,10 +622,14 @@ class _ClassicDesktopNavItemState extends State<_ClassicDesktopNavItem> {
                       color: isSelected
                           ? theme.colorScheme.primary
                           : _isHovered
-                              ? theme.colorScheme.onSurface
-                                  .opaque(0.85, iReallyMeanIt: true)
-                              : theme.colorScheme.onSurface
-                                  .opaque(0.5, iReallyMeanIt: true),
+                          ? theme.colorScheme.onSurface.opaque(
+                              0.85,
+                              iReallyMeanIt: true,
+                            )
+                          : theme.colorScheme.onSurface.opaque(
+                              0.5,
+                              iReallyMeanIt: true,
+                            ),
                       size: item.iconSize ?? 22,
                     ),
                   ),

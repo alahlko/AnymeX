@@ -241,6 +241,9 @@ class ChipTabs extends StatelessWidget {
   const ChipTabs({super.key, required this.controller});
 
   Widget _buildSettingsButton(BuildContext context) {
+    if (!controller.offlineStorage.collectionsAvailable) {
+      return const SizedBox.shrink();
+    }
     final colors = Theme.of(context).colorScheme;
     return GestureDetector(
       onTap: () =>
@@ -284,6 +287,7 @@ class ChipTabs extends StatelessWidget {
               label: context.l10n.history,
               isSelected: selectedIndex == -1,
               onTap: () => controller.selectList(-1),
+              semanticsIdentifier: 'anymex-library-history',
             ),
           );
         }
@@ -303,6 +307,7 @@ class ChipTabs extends StatelessWidget {
               label: '$listName ($itemCount)',
               isSelected: isSelected,
               onTap: () => controller.selectList(i),
+              semanticsIdentifier: 'anymex-library-list-$listName',
             ),
           );
         }
@@ -343,6 +348,7 @@ class LibrarySegmentedControl extends StatelessWidget {
           label: _getTypeLabel(itemType),
           isSelected: controller.type.value == itemType,
           onTap: () => controller.switchCategory(itemType),
+          semanticsIdentifier: 'anymex-library-type-${itemType.name}',
         );
       }).toList();
 

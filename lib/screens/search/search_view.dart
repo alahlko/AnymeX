@@ -939,7 +939,10 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
                         Material(
                           color: Colors.transparent,
                           borderRadius: BorderRadius.circular(50),
-                          child: InkWell(
+                          child: Semantics(
+                            identifier: 'anymex-search-back',
+                            button: true,
+                            child: InkWell(
                             onTap: () => Get.back(),
                             borderRadius: BorderRadius.circular(50),
                             child: Container(
@@ -961,6 +964,7 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
                                 color: context.colors.onSurface,
                               ),
                             ),
+                          ),
                           ),
                         ),
                         const SizedBox(width: 10),
@@ -1168,7 +1172,10 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
     final canFilterService = _canOpenServiceFilters;
     final activeFilterCount = _countActiveFilters();
 
-    return AnymeXSearchBar(
+    return Semantics(
+      identifier: 'anymex-search-input',
+      textField: true,
+      child: AnymeXSearchBar(
       controller: _searchController,
       focusNode: _searchFocusNode,
       hintText: hintText,
@@ -1237,6 +1244,7 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
             ),
           ),
       ],
+      ),
     );
   }
 
@@ -1980,7 +1988,10 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
       top: isFirst ? const Radius.circular(30) : const Radius.circular(5),
       bottom: isLast ? const Radius.circular(30) : const Radius.circular(5),
     );
-    return GestureDetector(
+    return Semantics(
+      identifier: 'anymex-search-result-${media.id}',
+      button: true,
+      child: GestureDetector(
       onTap: () => _navigateToDetails(media, heroTag),
       onLongPress: () {
         if (media.userStatus == null || media.userStatus!.isEmpty) {
@@ -2047,6 +2058,7 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
             ],
           ),
         ),
+      ),
       ),
     );
   }

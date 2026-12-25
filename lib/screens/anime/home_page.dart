@@ -228,10 +228,14 @@ class _AnimeHomePageState extends State<AnimeHomePage> {
                 subtitleWidget: const HeaderGreetingSubtitle(),
                 actions: [
                   if (serviceHandler.serviceType.value != ServicesType.offline)
-                    HeaderActionButton(
-                      icon: IconlyLight.search,
-                      onTap: () =>
-                          _openSearch(context, currentType, serviceHandler),
+                    Semantics(
+                      identifier: 'anymex-anime-search',
+                      button: true,
+                      child: HeaderActionButton(
+                        icon: IconlyLight.search,
+                        onTap: () =>
+                            _openSearch(context, currentType, serviceHandler),
+                      ),
                     ),
                 ],
               ),

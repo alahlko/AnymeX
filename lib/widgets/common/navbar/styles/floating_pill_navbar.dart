@@ -1,5 +1,7 @@
 import 'package:anymex/l10n/l10n_extension.dart';
+
 import 'dart:ui';
+
 import 'package:anymex/controllers/settings/methods.dart';
 import 'package:anymex/controllers/settings/settings.dart';
 import 'package:anymex/utils/theme_extensions.dart';
@@ -103,13 +105,15 @@ class _FloatingPillNavBarState extends State<_FloatingPillNavBar>
     final settings = Get.find<Settings>();
     final RxBool translucent = settings.transculentBar.obs;
 
-    final borderRadius = widget.borderRadius ??
+    final borderRadius =
+        widget.borderRadius ??
         BorderRadius.circular(
           widget.isDesktop ? 30.multiplyRadius() : 36.multiplyRadius(),
         );
 
-    final bottomPadding =
-        widget.isDesktop ? 0.0 : MediaQuery.paddingOf(context).bottom;
+    final bottomPadding = widget.isDesktop
+        ? 0.0
+        : MediaQuery.paddingOf(context).bottom;
     final finalMargin = widget.margin != null
         ? widget.margin!.copyWith(
             left: widget.isDesktop ? widget.margin!.left : 0.0,
@@ -133,8 +137,10 @@ class _FloatingPillNavBarState extends State<_FloatingPillNavBar>
           decoration: BoxDecoration(
             borderRadius: borderRadius,
             border: Border.all(
-              color: theme.colorScheme.onSurface
-                  .opaque(0.12, iReallyMeanIt: true),
+              color: theme.colorScheme.onSurface.opaque(
+                0.12,
+                iReallyMeanIt: true,
+              ),
               width: 0.8,
             ),
             boxShadow: [
@@ -153,10 +159,12 @@ class _FloatingPillNavBarState extends State<_FloatingPillNavBar>
               final navContent = Container(
                 decoration: BoxDecoration(
                   color: isTranslucent
-                      ? theme.colorScheme.surfaceContainer
-                          .withValues(alpha: 0.3)
-                      : theme.colorScheme.surfaceContainer
-                          .withValues(alpha: 0.95),
+                      ? theme.colorScheme.surfaceContainer.withValues(
+                          alpha: 0.3,
+                        )
+                      : theme.colorScheme.surfaceContainer.withValues(
+                          alpha: 0.95,
+                        ),
                   borderRadius: borderRadius,
                 ),
                 child: widget.isDesktop
@@ -197,9 +205,10 @@ class _FloatingPillNavBarState extends State<_FloatingPillNavBar>
 
     final currentItem =
         (widget.currentIndex >= 0 && widget.currentIndex < itemCount)
-            ? widget.items[widget.currentIndex]
-            : null;
-    final hasSubWidget = currentItem != null &&
+        ? widget.items[widget.currentIndex]
+        : null;
+    final hasSubWidget =
+        currentItem != null &&
         (currentItem.subWidget != null ||
             (currentItem.subItems != null && currentItem.subItems!.isNotEmpty));
 
@@ -219,21 +228,22 @@ class _FloatingPillNavBarState extends State<_FloatingPillNavBar>
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 2),
             child: hasSubWidget
                 ? (currentItem.subWidget != null
-                    ? currentItem.subWidget!
-                    : SingleChildScrollView(
-                        scrollDirection: Axis.horizontal,
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            for (final sub in currentItem.subItems!)
-                              Padding(
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 4),
-                                child: _buildSubNavItem(theme, sub),
-                              ),
-                          ],
-                        ),
-                      ))
+                      ? currentItem.subWidget!
+                      : SingleChildScrollView(
+                          scrollDirection: Axis.horizontal,
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (final sub in currentItem.subItems!)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 4,
+                                  ),
+                                  child: _buildSubNavItem(theme, sub),
+                                ),
+                            ],
+                          ),
+                        ))
                 : const SizedBox.shrink(),
           ),
         ),
@@ -251,7 +261,8 @@ class _FloatingPillNavBarState extends State<_FloatingPillNavBar>
                     final targetWidth = totalWidth * flex / totalFlex;
 
                     return DragTarget<int>(
-                      onWillAcceptWithDetails: (details) => details.data != index,
+                      onWillAcceptWithDetails: (details) =>
+                          details.data != index,
                       onAcceptWithDetails: (details) {
                         final fromIndex = details.data;
                         final toIndex = index;
@@ -259,8 +270,9 @@ class _FloatingPillNavBarState extends State<_FloatingPillNavBar>
 
                         HapticFeedback.lightImpact();
                         final settings = Get.find<Settings>();
-                        final currentOrder =
-                            List<String>.from(settings.navigationTabOrder);
+                        final currentOrder = List<String>.from(
+                          settings.navigationTabOrder,
+                        );
                         if (fromIndex >= 0 &&
                             fromIndex < currentOrder.length &&
                             toIndex >= 0 &&
@@ -273,12 +285,14 @@ class _FloatingPillNavBarState extends State<_FloatingPillNavBar>
                             widget.items[fromIndex].onTap(toIndex);
                           } else if (fromIndex < widget.currentIndex &&
                               toIndex >= widget.currentIndex) {
-                            widget.items[fromIndex]
-                                .onTap(widget.currentIndex - 1);
+                            widget.items[fromIndex].onTap(
+                              widget.currentIndex - 1,
+                            );
                           } else if (fromIndex > widget.currentIndex &&
                               toIndex <= widget.currentIndex) {
-                            widget.items[fromIndex]
-                                .onTap(widget.currentIndex + 1);
+                            widget.items[fromIndex].onTap(
+                              widget.currentIndex + 1,
+                            );
                           }
                         }
                       },
@@ -314,8 +328,9 @@ class _FloatingPillNavBarState extends State<_FloatingPillNavBar>
                                     ),
                                     boxShadow: [
                                       BoxShadow(
-                                        color: Colors.black
-                                            .withValues(alpha: 0.35),
+                                        color: Colors.black.withValues(
+                                          alpha: 0.35,
+                                        ),
                                         blurRadius: 16,
                                         offset: const Offset(0, 6),
                                       ),
@@ -342,11 +357,16 @@ class _FloatingPillNavBarState extends State<_FloatingPillNavBar>
                             child: GestureDetector(
                               onTap: () => widget.items[index].onTap(index),
                               behavior: HitTestBehavior.opaque,
-                              child: _FloatingPillNavItem(
-                                item: widget.items[index],
-                                isSelected: isSelected,
-                                theme: theme,
-                                isVertical: false,
+                              child: Semantics(
+                                identifier:
+                                    widget.items[index].semanticsIdentifier,
+                                button: true,
+                                child: _FloatingPillNavItem(
+                                  item: widget.items[index],
+                                  isSelected: isSelected,
+                                  theme: theme,
+                                  isVertical: false,
+                                ),
                               ),
                             ),
                           ),
@@ -373,7 +393,10 @@ class _FloatingPillNavBarState extends State<_FloatingPillNavBar>
         children: List.generate(itemCount, (index) {
           final item = widget.items[index];
           final isSelected = widget.currentIndex == index;
-          final hasSubItems = isSelected && (item.subWidget != null || (item.subItems != null && item.subItems!.isNotEmpty));
+          final hasSubItems =
+              isSelected &&
+              (item.subWidget != null ||
+                  (item.subItems != null && item.subItems!.isNotEmpty));
           return Padding(
             padding: EdgeInsets.only(bottom: index < itemCount - 1 ? 8 : 12),
             child: AnimatedContainer(
@@ -381,12 +404,18 @@ class _FloatingPillNavBarState extends State<_FloatingPillNavBar>
               curve: Curves.easeInOutCubic,
               decoration: BoxDecoration(
                 color: hasSubItems
-                    ? theme.colorScheme.onSurface.opaque(0.04, iReallyMeanIt: true)
+                    ? theme.colorScheme.onSurface.opaque(
+                        0.04,
+                        iReallyMeanIt: true,
+                      )
                     : Colors.transparent,
                 borderRadius: BorderRadius.circular(20),
                 border: Border.all(
                   color: hasSubItems
-                      ? theme.colorScheme.onSurface.opaque(0.08, iReallyMeanIt: true)
+                      ? theme.colorScheme.onSurface.opaque(
+                          0.08,
+                          iReallyMeanIt: true,
+                        )
                       : Colors.transparent,
                   width: 0.8,
                 ),
@@ -398,11 +427,15 @@ class _FloatingPillNavBarState extends State<_FloatingPillNavBar>
                   GestureDetector(
                     onTap: () => item.onTap(index),
                     behavior: HitTestBehavior.opaque,
-                    child: _FloatingPillNavItem(
-                      item: item,
-                      isSelected: isSelected,
-                      theme: theme,
-                      isVertical: true,
+                    child: Semantics(
+                      identifier: item.semanticsIdentifier,
+                      button: true,
+                      child: _FloatingPillNavItem(
+                        item: item,
+                        isSelected: isSelected,
+                        theme: theme,
+                        isVertical: true,
+                      ),
                     ),
                   ),
                   AnimatedSize(
@@ -418,7 +451,9 @@ class _FloatingPillNavBarState extends State<_FloatingPillNavBar>
                               else
                                 for (final sub in item.subItems!)
                                   Padding(
-                                    padding: const EdgeInsets.symmetric(vertical: 2),
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 2,
+                                    ),
                                     child: _buildSubNavItem(theme, sub),
                                   ),
                             ],
@@ -498,18 +533,21 @@ class _FloatingPillNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final double horizontalPadding = isVertical ? 4.0 : (isSelected ? 18.0 : 12.0);
+    final double horizontalPadding = isVertical
+        ? 4.0
+        : (isSelected ? 18.0 : 12.0);
     final double verticalPadding = isVertical ? 6.0 : 10.0;
     return AnimatedContainer(
       duration: const Duration(milliseconds: 450),
       curve: const Cubic(0.34, 1.56, 0.64, 1.0),
       width: isVertical ? 76 : null,
       height: isVertical ? 60 : null,
-      padding: EdgeInsets.symmetric(horizontal: horizontalPadding, vertical: verticalPadding),
+      padding: EdgeInsets.symmetric(
+        horizontal: horizontalPadding,
+        vertical: verticalPadding,
+      ),
       decoration: BoxDecoration(
-        color: isSelected
-            ? theme.colorScheme.primary
-            : Colors.transparent,
+        color: isSelected ? theme.colorScheme.primary : Colors.transparent,
         borderRadius: BorderRadius.circular(isVertical ? 16 : 30),
       ),
       child: isVertical
@@ -547,30 +585,32 @@ class _FloatingPillNavItem extends StatelessWidget {
           opacity: isSelected ? 1.0 : 0.0,
           child: isSelected
               ? (isVertical
-                  ? Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(height: 2),
-                        AnymeXText(item.label,
-                          size: 10,
-                          variant: TextVariant.semiBold,
-                          color: theme.colorScheme.onPrimary,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ],
-                    )
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        const SizedBox(width: 8),
-                        AnymeXText(item.label,
-                          size: 12,
-                          variant: TextVariant.semiBold,
-                          color: theme.colorScheme.onPrimary,
-                        ),
-                      ],
-                    ))
+                    ? Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(height: 2),
+                          AnymeXText(
+                            item.label,
+                            size: 10,
+                            variant: TextVariant.semiBold,
+                            color: theme.colorScheme.onPrimary,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      )
+                    : Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const SizedBox(width: 8),
+                          AnymeXText(
+                            item.label,
+                            size: 12,
+                            variant: TextVariant.semiBold,
+                            color: theme.colorScheme.onPrimary,
+                          ),
+                        ],
+                      ))
               : const SizedBox.shrink(),
         ),
       ),

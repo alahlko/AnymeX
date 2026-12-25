@@ -4487,5 +4487,7 @@
   "areYouSureYouWantToDeleteThisEntry": "هل تريد بالتأكيد إزالة هذا العنصر من قائمتك؟ سيُفقد تقدمه وتقييمه وتواريخه.",
   "doubleCurrentSpeedOnHold": "مضاعفة السرعة الحالية عند الضغط المطوّل",
   "doubleCurrentSpeedOnHoldDescription": "يرفع الضغط المطوّل السرعة إلى ضعف سرعة التشغيل الحالية بدلاً من 2x ثابتة",
-  "subtitleBackgroundTransparency": "شفافية خلفية الترجمة"
+  "subtitleBackgroundTransparency": "شفافية خلفية الترجمة",
+  "webLibraryStorageUnavailable": "تخزين المجموعات في المتصفح غير متاح في هذه الجلسة.",
+  "webLibraryCollectionsChanged": "تغيّرت المجموعات في علامة تبويب أخرى. ما زالت تغييراتك هنا؛ احفظ مرة أخرى لتطبيقها."
 }

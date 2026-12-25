@@ -23,6 +23,7 @@ import 'package:anymex/widgets/exceptions/empty_library.dart';
 import 'package:anymex/widgets/helper/platform_builder.dart';
 import 'package:anymex/widgets/helper/tv_wrapper.dart';
 import 'package:anymex_extension_runtime_bridge/Models/Source.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -125,13 +126,14 @@ class _MyLibraryState extends State<MyLibrary>
                     hintText: context.l10n.searchInLibrary,
                   ),
                   actions: [
-                    HeaderActionButton(
-                      icon: Icons.folder_outlined,
-                      onTap: () => navigate(() => LocalLibraryPage(
-                            initialType: controller.type.value,
-                          )),
-                    ),
-                    2.width(),
+                    if (!kIsWeb)
+                      HeaderActionButton(
+                        icon: Icons.folder_outlined,
+                        onTap: () => navigate(() => LocalLibraryPage(
+                              initialType: controller.type.value,
+                            )),
+                      ),
+                    if (!kIsWeb) 2.width(),
                     HeaderActionButton(
                       icon: IconlyLight.search,
                       onTap: controller.toggleSearch,
@@ -189,6 +191,19 @@ class _LibraryContent extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Obx(() {
+      if (!controller.offlineStorage.collectionsAvailable) {
+        return SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.all(32),
+            child: Center(
+              child: Text(
+                context.l10n.webLibraryStorageUnavailable,
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        );
+      }
       if (controller.isLoading.value && controller.rawItems.isEmpty) {
         return const SliverToBoxAdapter(
           child: Padding(
@@ -259,11 +274,15 @@ class _LibraryContent extends StatelessWidget {
               margin: 0,
               scale: 1,
               onTap: () => _handleItemTap(context, item, items, i, tag),
-              child: MediaCardGate(
-                itemData: items[i],
-                tag: tag,
-                variant: DataVariant.library,
-                type: controller.type.value,
+              child: Semantics(
+                identifier: 'anymex-library-item-${item.mediaId ?? item.id}',
+                button: true,
+                child: MediaCardGate(
+                  itemData: items[i],
+                  tag: tag,
+                  variant: DataVariant.library,
+                  type: controller.type.value,
+                ),
               ),
             );
           },

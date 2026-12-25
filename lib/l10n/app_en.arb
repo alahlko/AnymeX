@@ -9306,5 +9306,7 @@
   "settingsRepoSingular": "repo",
   "settingsRepoPlural": "repos",
   "settingsUnavailable": "Unavailable",
-  "settingsCopyUrl": "Copy URL"
+  "settingsCopyUrl": "Copy URL",
+  "webLibraryStorageUnavailable": "Browser collection storage is unavailable in this session.",
+  "webLibraryCollectionsChanged": "Collections changed in another tab. Your pending changes are still here. Save again to apply them."
 }

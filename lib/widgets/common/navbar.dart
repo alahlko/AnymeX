@@ -1,4 +1,5 @@
 import 'dart:ui';
+
 import 'package:anymex/controllers/settings/settings.dart';
 import 'package:anymex/utils/theme_extensions.dart';
 import 'package:anymex/widgets/helper/tv_wrapper.dart';
@@ -17,6 +18,7 @@ class NavItem {
   final List<NavItem>? subItems;
   final bool isSelected;
   final Widget? subWidget;
+  final String? semanticsIdentifier;
 
   const NavItem({
     required this.selectedIcon,
@@ -28,6 +30,7 @@ class NavItem {
     this.subItems,
     this.isSelected = false,
     this.subWidget,
+    this.semanticsIdentifier,
   });
 }
 
@@ -106,9 +109,10 @@ class _NavBarItemState extends State<NavBarItem>
       duration: const Duration(milliseconds: 250),
       vsync: this,
     );
-    _scaleAnimation = Tween<double>(begin: 0.9, end: 1.0).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic),
-    );
+    _scaleAnimation = Tween<double>(
+      begin: 0.9,
+      end: 1.0,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
     if (widget.isSelected) {
       _controller.value = 1.0;
     }
@@ -164,12 +168,15 @@ class _NavBarItemState extends State<NavBarItem>
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
                   color: widget.isSelected
-                      ? theme.colorScheme.primary
-                          .opaque(0.1, iReallyMeanIt: true)
+                      ? theme.colorScheme.primary.opaque(
+                          0.1,
+                          iReallyMeanIt: true,
+                        )
                       : Colors.transparent,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: widget.altIcon ??
+                child:
+                    widget.altIcon ??
                     ScaleTransition(
                       scale: _scaleAnimation,
                       child: Icon(
@@ -178,8 +185,10 @@ class _NavBarItemState extends State<NavBarItem>
                             : widget.unselectedIcon,
                         color: widget.isSelected
                             ? theme.colorScheme.primary
-                            : theme.colorScheme.onSurface
-                                .opaque(0.5, iReallyMeanIt: true),
+                            : theme.colorScheme.onSurface.opaque(
+                                0.5,
+                                iReallyMeanIt: true,
+                              ),
                         size: widget.iconSize,
                       ),
                     ),
@@ -206,7 +215,8 @@ class _NavBarItemState extends State<NavBarItem>
               borderRadius: BorderRadius.circular(22),
             ),
             child: Center(
-              child: widget.altIcon ??
+              child:
+                  widget.altIcon ??
                   ScaleTransition(
                     scale: _scaleAnimation,
                     child: Icon(
@@ -215,8 +225,10 @@ class _NavBarItemState extends State<NavBarItem>
                           : widget.unselectedIcon,
                       color: widget.isSelected
                           ? theme.colorScheme.primary
-                          : theme.colorScheme.onSurface
-                              .opaque(0.5, iReallyMeanIt: true),
+                          : theme.colorScheme.onSurface.opaque(
+                              0.5,
+                              iReallyMeanIt: true,
+                            ),
                       size: widget.iconSize,
                     ),
                   ),
@@ -269,7 +281,8 @@ class BlurredContainer extends StatelessWidget {
         decoration: BoxDecoration(
           borderRadius: borderRadius ?? BorderRadius.circular(24),
           border: Border.all(
-            color: borderColor ??
+            color:
+                borderColor ??
                 theme.colorScheme.onSurface.opaque(0.2, iReallyMeanIt: true),
             width: borderWidth,
           ),
@@ -279,7 +292,7 @@ class BlurredContainer extends StatelessWidget {
                     color: Colors.black.opaque(0.1, iReallyMeanIt: true),
                     blurRadius: elevation!,
                     offset: const Offset(0, 2),
-                  )
+                  ),
                 ]
               : null,
         ),

@@ -975,6 +975,7 @@ class _FilterScreenState extends State<FilterScreen> {
           onTap: onTap,
           label: context.l10n.navLibrary,
           subWidget: subWidget,
+          semanticsIdentifier: 'anymex-nav-library',
         );
       case 'History':
         return NavItem(
@@ -991,6 +992,7 @@ class _FilterScreenState extends State<FilterScreen> {
           onTap: onTap,
           label: isSimkl ? context.l10n.navMovies : context.l10n.navAnime,
           subWidget: subWidget,
+          semanticsIdentifier: 'anymex-nav-anime',
         );
       case 'Manga':
         return NavItem(
@@ -999,6 +1001,7 @@ class _FilterScreenState extends State<FilterScreen> {
           onTap: onTap,
           label: isSimkl ? context.l10n.navSeries : context.l10n.navManga,
           subWidget: subWidget,
+          semanticsIdentifier: 'anymex-nav-manga',
         );
       case 'Novel':
         return NavItem(

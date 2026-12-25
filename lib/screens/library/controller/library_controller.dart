@@ -8,6 +8,7 @@ import 'package:anymex/database/isar_models/offline_media.dart';
 import 'package:anymex/database/isar_models/custom_list.dart';
 import 'package:anymex/services/local_library/local_library_paths.dart';
 import 'package:anymex/utils/extension_utils.dart';
+import 'package:anymex/utils/logger.dart';
 import 'package:anymex/widgets/non_widgets/snackbar.dart';
 import 'package:anymex_extension_runtime_bridge/Models/Source.dart';
 import 'package:flutter/material.dart';
@@ -90,15 +91,34 @@ class LibraryController extends GetxController {
 
   void _setupCustomListsSubscription() {
     _customListsSubscription?.cancel();
-    _customListsSubscription = offlineStorage.watchCustomLists(type.value).listen((lists) {
+    _customListsSubscription = offlineStorage
+        .watchCustomLists(type.value)
+        .listen((lists) {
+      final oldSelectedName = selectedListIndex.value >= 0 &&
+              selectedListIndex.value < customListNames.length
+          ? customListNames[selectedListIndex.value]
+          : null;
       final filteredLists = lists
-          .where((l) =>
-              l.mediaTypeIndex == type.value.index &&
-              !offlineStorage.isCustomListHidden(l.listName, l.mediaTypeIndex))
+          .where((list) =>
+              list.mediaTypeIndex == type.value.index &&
+              !offlineStorage.isCustomListHidden(
+                list.listName,
+                list.mediaTypeIndex,
+              ))
           .toList();
       customLists.value = filteredLists;
-      customListNames.value = filteredLists.map((l) => l.listName ?? '').toList();
-      
+      customListNames.value =
+          filteredLists.map((list) => list.listName ?? '').toList();
+
+      if (oldSelectedName != null) {
+        final reorderedIndex = customListNames.indexOf(oldSelectedName);
+        if (reorderedIndex >= 0) {
+          selectedListIndex.value = reorderedIndex;
+        } else if (customListNames.isNotEmpty) {
+          selectedListIndex.value = 0;
+        }
+      }
+
       final isLegacy = Get.isRegistered<Settings>()
           ? Get.find<Settings>().useLegacyNavbar
           : false;
@@ -113,10 +133,16 @@ class LibraryController extends GetxController {
           selectedListIndex.value = customListNames.length - 1;
         }
       }
-      
+
       if (!_isSwitchingCategory) {
         _updateSourceStream();
       }
+    }, onError: (Object error, StackTrace stackTrace) {
+      Logger.e('Error loading custom lists: $error');
+      customLists.clear();
+      customListNames.clear();
+      rawItems.clear();
+      isLoading.value = false;
     });
   }
 

@@ -12,6 +12,7 @@ import 'package:get/get.dart';
 import 'package:anymex/widgets/anymex_widgets/anymex_text.dart';
 import 'package:anymex/l10n/ui_labels.dart';
 import 'package:anymex/l10n/l10n_extension.dart';
+import 'package:anymex/widgets/non_widgets/snackbar.dart';
 
 Widget buildMediaQuickActions(
   BuildContext context,
@@ -134,7 +135,12 @@ Widget buildMediaQuickActions(
                 isPrimary: inList,
                 radius: BorderRadius.circular(16),
                 height: height,
+                semanticsIdentifier: 'anymex-collection-action',
                 onTap: () async {
+                  if (!controller.offlineStorage.collectionsAvailable) {
+                    snackBar(context.l10n.webLibraryStorageUnavailable);
+                    return;
+                  }
                   await showDialog(
                     context: context,
                     builder: (context) => CustomListDialog(
@@ -158,6 +164,7 @@ Widget _buildQuickActionButton({
   required String label,
   required VoidCallback onTap,
   required BorderRadius radius,
+  String? semanticsIdentifier,
   bool isPrimary = false,
   double height = 42,
 }) {
@@ -170,10 +177,13 @@ Widget _buildQuickActionButton({
       : colors.surfaceContainerHighest.opaque(0.35, iReallyMeanIt: true);
   final textClr = isPrimary ? colors.primary : colors.onSurface;
 
-  return Material(
-    color: bgClr,
-    borderRadius: radius,
-    child: InkWell(
+  return Semantics(
+    identifier: semanticsIdentifier,
+    button: true,
+    child: Material(
+      color: bgClr,
+      borderRadius: radius,
+      child: InkWell(
       borderRadius: radius,
       onTap: onTap,
       child: Container(
@@ -207,6 +217,7 @@ Widget _buildQuickActionButton({
             ),
           ],
         ),
+      ),
       ),
     ),
   );

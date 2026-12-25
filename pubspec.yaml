@@ -145,6 +145,8 @@ dependencies:
         path: packages/anymex_unrar
     youtube_explode_dart: ^3.1.0
     syncfusion_flutter_pdf: ^33.2.13
+    sembast: 3.10.3+1
+    sembast_web: 2.4.7
 
 dev_dependencies:
     build_runner: ^2.4.11

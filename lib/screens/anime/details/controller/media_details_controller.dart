@@ -1,6 +1,7 @@
 import 'package:anymex/l10n/l10n_extension.dart';
 import 'dart:async';
 import 'dart:math';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart' show VoidCallback;
 import 'package:anymex/controllers/discord/discord_rpc.dart';
 import 'package:anymex/controllers/settings/settings.dart';
@@ -456,11 +457,20 @@ class MediaDetailsController extends GetxController {
         ? media.value.id
         : initialMedia.id;
     if (isAnime) {
-      offlineMedia.value = offlineStorage.getAnimeById(targetId);
+      offlineMedia.value = offlineStorage.getAnimeById(
+        targetId,
+        serviceType: initialMedia.serviceType,
+      );
     } else if (isManga) {
-      offlineMedia.value = offlineStorage.getMangaById(targetId);
+      offlineMedia.value = offlineStorage.getMangaById(
+        targetId,
+        serviceType: initialMedia.serviceType,
+      );
     } else {
-      offlineMedia.value = offlineStorage.getNovelById(targetId);
+      offlineMedia.value = offlineStorage.getNovelById(
+        targetId,
+        serviceType: initialMedia.serviceType,
+      );
     }
 
     int trackerProgress = 0;
@@ -566,6 +576,7 @@ class MediaDetailsController extends GetxController {
           type: initialMedia.mediaType,
         ),
       );
+      if (kIsWeb && (fullMedia.id.isEmpty || fullMedia.id == '0')) return;
       final prevAlt = media.value.altMediaContent;
       final prevStaff = media.value.staff;
       final prevFriends = media.value.friendsWatching;
@@ -1511,9 +1522,14 @@ class MediaDetailsController extends GetxController {
 
   Future<void> checkIfInCustomList() async {
     final type = initialMedia.mediaType;
-    final idStr = media.value.id.toString();
+    final target = media.value.id.isNotEmpty && media.value.id != '0'
+        ? media.value
+        : initialMedia;
+    final idStr = offlineStorage.collectionMembershipKey(target);
     final lists = await offlineStorage.getCustomListsFromType(type);
-    isInCustomList.value =
-        lists.any((list) => list.mediaIds?.contains(idStr) ?? false);
+    if (isClosed) return;
+    isInCustomList.value = lists.any(
+      (list) => list.mediaIds?.contains(idStr) ?? false,
+    );
   }
 }

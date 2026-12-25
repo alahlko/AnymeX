@@ -92,9 +92,12 @@ class _MangaHomePageState extends State<MangaHomePage> {
               subtitleWidget: const HeaderGreetingSubtitle(),
               actions: [
                 if (serviceHandler.serviceType.value != ServicesType.offline)
-                  HeaderActionButton(
-                    icon: IconlyLight.search,
-                    onTap: () {
+                  Semantics(
+                    identifier: 'anymex-manga-search',
+                    button: true,
+                    child: HeaderActionButton(
+                      icon: IconlyLight.search,
+                      onTap: () {
                     if (serviceHandler.serviceType.value ==
                         ServicesType.extensions) {
                       navigateWithAnimation(() => const SourceSearchPage(
@@ -112,7 +115,8 @@ class _MangaHomePageState extends State<MangaHomePage> {
                       navigate(() =>
                           const SearchPage(searchTerm: '', isManga: true));
                     }
-                  },
+                      },
+                    ),
                 ),
               ],
             ),

@@ -1,7 +1,10 @@
 import 'package:anymex/l10n/l10n_extension.dart';
+
 import 'dart:ui';
 
 import 'package:anymex/controllers/offline/offline_storage_controller.dart';
+import 'package:anymex/database/browser_library_store.dart';
+import 'package:anymex/database/isar_models/custom_list_data.dart';
 import 'package:anymex/database/isar_models/offline_media.dart';
 import 'package:anymex/utils/theme_extensions.dart';
 import 'package:anymex/widgets/common/anymex_scaffold.dart';
@@ -11,6 +14,7 @@ import 'package:anymex/widgets/anymex_widgets/anymex_bottomsheet.dart';
 import 'package:anymex/widgets/non_widgets/snackbar.dart';
 import 'package:anymex_extension_runtime_bridge/Models/Source.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:anymex/screens/library/editor/history_editor.dart';
@@ -29,8 +33,11 @@ class CustomListsEditor extends StatefulWidget {
 }
 
 class _CustomListsEditorState extends State<CustomListsEditor> {
-  late List<CustomListData> _lists;
+  List<CustomListData> _lists = [];
   bool _isReordering = false;
+  bool _isLoading = true;
+  bool _isSaving = false;
+  int? _revision;
 
   final offlineStorage = Get.find<OfflineStorageController>();
 
@@ -40,8 +47,22 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
     _loadLists();
   }
 
-  void _loadLists() {
-    _lists = offlineStorage.getEditableCustomListData(mediaType: widget.type);
+  Future<void> _loadLists() async {
+    try {
+      final snapshot = await offlineStorage.getEditableCustomListData(
+        mediaType: widget.type,
+      );
+      if (!mounted) return;
+      setState(() {
+        _lists = snapshot.lists;
+        _revision = snapshot.revision;
+        _isLoading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _isLoading = false);
+      snackBar(context.l10n.failedToSave);
+    }
   }
 
   @override
@@ -49,8 +70,36 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
     super.dispose();
   }
 
-  void _saveListData() {
-    offlineStorage.applyCustomListChanges(_lists, mediaType: widget.type);
+  Future<bool> _saveListData() async {
+    if (_isSaving) return false;
+    final draft = _lists
+        .map(
+          (list) => CustomListData(
+            listName: list.listName,
+            listData: List<OfflineMedia>.from(list.listData),
+            unresolvedMediaKeys: List<String>.from(list.unresolvedMediaKeys),
+          ),
+        )
+        .toList(growable: false);
+    setState(() => _isSaving = true);
+    try {
+      final revision = await offlineStorage.applyCustomListChanges(
+        draft,
+        mediaType: widget.type,
+        expectedRevision: _revision,
+      );
+      if (kIsWeb) _revision = revision;
+      return true;
+    } on BrowserCollectionConflict {
+      await _loadLists();
+      if (mounted) snackBar(context.l10n.webLibraryCollectionsChanged);
+      return false;
+    } catch (_) {
+      if (mounted) snackBar(context.l10n.failedToSave);
+      return false;
+    } finally {
+      if (mounted) setState(() => _isSaving = false);
+    }
   }
 
   @override
@@ -89,9 +138,7 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
           return Column(
             children: [
               SizedBox(height: headerHeight),
-              Expanded(
-                child: _buildContent(),
-              ),
+              Expanded(child: _buildContent()),
             ],
           );
         },
@@ -102,17 +149,24 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
 
   Stream<List<OfflineMedia>> _historyStream() {
     if (widget.type == ItemType.anime) {
-      return offlineStorage.watchAnimeLibrary().map((items) => items
-          .where((e) => e.hasRequiredHistoryMedia(ItemType.anime))
-          .toList());
+      return offlineStorage.watchAnimeLibrary().map(
+        (items) => items
+            .where((e) => e.hasRequiredHistoryMedia(ItemType.anime))
+            .toList(),
+      );
     }
     if (widget.type == ItemType.manga) {
-      return offlineStorage.watchMangaLibrary().map((items) => items
-          .where((e) => e.hasRequiredHistoryMedia(ItemType.manga))
-          .toList());
+      return offlineStorage.watchMangaLibrary().map(
+        (items) => items
+            .where((e) => e.hasRequiredHistoryMedia(ItemType.manga))
+            .toList(),
+      );
     }
-    return offlineStorage.watchNovelLibrary().map((items) =>
-        items.where((e) => e.hasRequiredHistoryMedia(ItemType.novel)).toList());
+    return offlineStorage.watchNovelLibrary().map(
+      (items) => items
+          .where((e) => e.hasRequiredHistoryMedia(ItemType.novel))
+          .toList(),
+    );
   }
 
   void _confirmClearHistory(List<OfflineMedia> items) {
@@ -123,8 +177,7 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
 
     AnymeXDialog(
       title: context.l10n.clearHistory,
-      message:
-          context.l10n.areYouSureYouWant2(label),
+      message: context.l10n.areYouSureYouWant2(label),
       confirmText: context.l10n.clearAll,
       onConfirm: () async {
         final ids = items
@@ -136,9 +189,11 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
           ids,
           mediaType: widget.type,
         );
-        snackBar(count > 0
-        ? Get.context!.l10n.historyCleared
-        : Get.context!.l10n.noHistoryToClear);
+        snackBar(
+          count > 0
+              ? Get.context!.l10n.historyCleared
+              : Get.context!.l10n.noHistoryToClear,
+        );
       },
     ).show(context);
   }
@@ -194,12 +249,16 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
           padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
           child: Container(
             decoration: BoxDecoration(
-              color: theme.colorScheme.surfaceContainer
-                  .opaque(0.45, iReallyMeanIt: true),
+              color: theme.colorScheme.surfaceContainer.opaque(
+                0.45,
+                iReallyMeanIt: true,
+              ),
               borderRadius: BorderRadius.circular(18.multiplyRadius()),
               border: Border.all(
-                color: theme.colorScheme.onSurface
-                    .opaque(0.08, iReallyMeanIt: true),
+                color: theme.colorScheme.onSurface.opaque(
+                  0.08,
+                  iReallyMeanIt: true,
+                ),
                 width: 0.8,
               ),
             ),
@@ -208,8 +267,10 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
               child: InkWell(
                 onTap: () => navigate(() => HistoryEditor(type: widget.type)),
                 child: Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   child: Row(
                     children: [
                       Container(
@@ -217,8 +278,9 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
                         height: 42,
                         decoration: BoxDecoration(
                           color: theme.colorScheme.primary.withOpacity(0.12),
-                          borderRadius:
-                              BorderRadius.circular(12.multiplyRadius()),
+                          borderRadius: BorderRadius.circular(
+                            12.multiplyRadius(),
+                          ),
                         ),
                         child: Icon(
                           Icons.history_rounded,
@@ -241,8 +303,10 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
                             AnymeXText(
                               context.l10n.itemsInHistoryCount(items.length),
                               size: 12,
-                              color: theme.colorScheme.onSurface
-                                  .opaque(0.45, iReallyMeanIt: true),
+                              color: theme.colorScheme.onSurface.opaque(
+                                0.45,
+                                iReallyMeanIt: true,
+                              ),
                             ),
                           ],
                         ),
@@ -256,14 +320,18 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
                               onTap: () => _confirmClearHistory(items),
                               child: Container(
                                 padding: const EdgeInsets.symmetric(
-                                    horizontal: 10, vertical: 8),
+                                  horizontal: 10,
+                                  vertical: 8,
+                                ),
                                 decoration: BoxDecoration(
-                                  color:
-                                      theme.colorScheme.error.withOpacity(0.12),
+                                  color: theme.colorScheme.error.withOpacity(
+                                    0.12,
+                                  ),
                                   borderRadius: leftRadius,
                                   border: Border.all(
-                                    color: theme.colorScheme.error
-                                        .withOpacity(0.2),
+                                    color: theme.colorScheme.error.withOpacity(
+                                      0.2,
+                                    ),
                                     width: 0.8,
                                   ),
                                 ),
@@ -277,21 +345,27 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
                             const SizedBox(width: 3),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 10, vertical: 8),
+                                horizontal: 10,
+                                vertical: 8,
+                              ),
                               decoration: BoxDecoration(
                                 color: theme.colorScheme.surfaceContainerHighest
                                     .opaque(0.4, iReallyMeanIt: true),
                                 borderRadius: rightRadius,
                                 border: Border.all(
-                                  color: theme.colorScheme.onSurface
-                                      .opaque(0.06, iReallyMeanIt: true),
+                                  color: theme.colorScheme.onSurface.opaque(
+                                    0.06,
+                                    iReallyMeanIt: true,
+                                  ),
                                   width: 0.8,
                                 ),
                               ),
                               child: Icon(
                                 Icons.arrow_forward_ios_rounded,
-                                color: theme.colorScheme.onSurface
-                                    .opaque(0.4, iReallyMeanIt: true),
+                                color: theme.colorScheme.onSurface.opaque(
+                                  0.4,
+                                  iReallyMeanIt: true,
+                                ),
                                 size: 14,
                               ),
                             ),
@@ -303,13 +377,16 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
                           decoration: BoxDecoration(
                             color: theme.colorScheme.surfaceContainerHighest
                                 .opaque(0.3, iReallyMeanIt: true),
-                            borderRadius:
-                                BorderRadius.circular(10.multiplyRadius()),
+                            borderRadius: BorderRadius.circular(
+                              10.multiplyRadius(),
+                            ),
                           ),
                           child: Icon(
                             Icons.arrow_forward_ios_rounded,
-                            color: theme.colorScheme.onSurface
-                                .opaque(0.3, iReallyMeanIt: true),
+                            color: theme.colorScheme.onSurface.opaque(
+                              0.3,
+                              iReallyMeanIt: true,
+                            ),
                             size: 14,
                           ),
                         ),
@@ -329,7 +406,9 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
     final theme = Theme.of(context);
     final listData = _lists[index];
     final isHidden = offlineStorage.isCustomListHidden(
-        listData.listName, widget.type.index);
+      listData.listName,
+      widget.type.index,
+    );
 
     final leftRadius = BorderRadius.only(
       topLeft: Radius.circular(18.multiplyRadius()),
@@ -354,11 +433,16 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             decoration: BoxDecoration(
-              color: theme.colorScheme.primary.opaque(0.12, iReallyMeanIt: true),
+              color: theme.colorScheme.primary.opaque(
+                0.12,
+                iReallyMeanIt: true,
+              ),
               borderRadius: leftRadius,
               border: Border.all(
-                color:
-                    theme.colorScheme.primary.opaque(0.2, iReallyMeanIt: true),
+                color: theme.colorScheme.primary.opaque(
+                  0.2,
+                  iReallyMeanIt: true,
+                ),
                 width: 0.8,
               ),
             ),
@@ -390,14 +474,18 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
             decoration: BoxDecoration(
               color: isHidden
                   ? Colors.amber.opaque(0.14, iReallyMeanIt: true)
-                  : theme.colorScheme.surfaceContainerHighest
-                      .opaque(0.4, iReallyMeanIt: true),
+                  : theme.colorScheme.surfaceContainerHighest.opaque(
+                      0.4,
+                      iReallyMeanIt: true,
+                    ),
               borderRadius: middleRadius,
               border: Border.all(
                 color: isHidden
                     ? Colors.amber.opaque(0.35, iReallyMeanIt: true)
-                    : theme.colorScheme.onSurface
-                        .opaque(0.08, iReallyMeanIt: true),
+                    : theme.colorScheme.onSurface.opaque(
+                        0.08,
+                        iReallyMeanIt: true,
+                      ),
                 width: 0.8,
               ),
             ),
@@ -405,8 +493,10 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
               isHidden ? Iconsax.eye_slash : Iconsax.eye,
               color: isHidden
                   ? Colors.amber
-                  : theme.colorScheme.onSurface
-                      .opaque(0.65, iReallyMeanIt: true),
+                  : theme.colorScheme.onSurface.opaque(
+                      0.65,
+                      iReallyMeanIt: true,
+                    ),
               size: 16,
             ),
           ),
@@ -438,6 +528,17 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
 
   Widget _buildContent() {
     final theme = Theme.of(context);
+    if (!offlineStorage.collectionsAvailable) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: AnymeXText(
+            context.l10n.webLibraryStorageUnavailable,
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -468,12 +569,16 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
           ),
         ),
         Expanded(
-          child: _lists.isEmpty
+          child: _isLoading
+              ? const Center(child: CircularProgressIndicator())
+              : _lists.isEmpty
               ? _buildEmptyListsState()
               : ReorderableListView.builder(
                   onReorder: _isReordering ? _onReorder : (a, b) {},
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 20, vertical: 4),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 4,
+                  ),
                   itemCount: _lists.length,
                   buildDefaultDragHandles: false,
                   itemBuilder: (context, index) {
@@ -490,14 +595,18 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
     final listData = _lists[index];
     final radius = _getConnectiveBorderRadius(index, _lists.length);
     final isHidden = offlineStorage.isCustomListHidden(
-        listData.listName, widget.type.index);
+      listData.listName,
+      widget.type.index,
+    );
 
     return Container(
       key: ValueKey('list_$index'),
       margin: const EdgeInsets.only(bottom: 3.5),
       decoration: BoxDecoration(
-        color: theme.colorScheme.surfaceContainer
-            .opaque(0.45, iReallyMeanIt: true),
+        color: theme.colorScheme.surfaceContainer.opaque(
+          0.45,
+          iReallyMeanIt: true,
+        ),
         borderRadius: radius,
         border: Border.all(
           color: isHidden
@@ -545,8 +654,10 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
                               size: 14.5,
                               variant: TextVariant.semiBold,
                               color: isHidden
-                                  ? theme.colorScheme.onSurface
-                                      .opaque(0.6, iReallyMeanIt: true)
+                                  ? theme.colorScheme.onSurface.opaque(
+                                      0.6,
+                                      iReallyMeanIt: true,
+                                    )
                                   : theme.colorScheme.onSurface,
                             ),
                           ),
@@ -554,14 +665,20 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
                             const SizedBox(width: 6),
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 6, vertical: 2),
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
-                                color: Colors.amber
-                                    .opaque(0.14, iReallyMeanIt: true),
+                                color: Colors.amber.opaque(
+                                  0.14,
+                                  iReallyMeanIt: true,
+                                ),
                                 borderRadius: BorderRadius.circular(6),
                                 border: Border.all(
-                                  color: Colors.amber
-                                      .opaque(0.3, iReallyMeanIt: true),
+                                  color: Colors.amber.opaque(
+                                    0.3,
+                                    iReallyMeanIt: true,
+                                  ),
                                   width: 0.6,
                                 ),
                               ),
@@ -579,8 +696,10 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
                       AnymeXText(
                         context.l10n.itemsCount(listData.listData.length),
                         size: 12,
-                        color: theme.colorScheme.onSurface
-                            .opaque(0.45, iReallyMeanIt: true),
+                        color: theme.colorScheme.onSurface.opaque(
+                          0.45,
+                          iReallyMeanIt: true,
+                        ),
                       ),
                     ],
                   ),
@@ -665,23 +784,24 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
   Widget _buildListsFAB() {
     final theme = Theme.of(context);
     return FloatingActionButton.extended(
-      onPressed: _showCreateListDialog,
+      onPressed: _isLoading || _isSaving ? null : _showCreateListDialog,
       backgroundColor: theme.colorScheme.primary,
       foregroundColor: theme.colorScheme.onPrimary,
       elevation: 4,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       icon: const Icon(Icons.add_rounded),
       label: AnymeXText(
         context.l10n.newList,
         style: TextStyle(
-            fontWeight: FontWeight.w600, color: theme.colorScheme.onPrimary),
+          fontWeight: FontWeight.w600,
+          color: theme.colorScheme.onPrimary,
+        ),
       ),
     );
   }
 
   void _onReorder(int oldIndex, int newIndex) {
+    if (_isSaving || _isLoading) return;
     if (oldIndex < newIndex) {
       newIndex -= 1;
     }
@@ -694,14 +814,23 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
   }
 
   void _openMediaEditorBottomSheet(BuildContext context, int listIndex) {
+    final listDraft = CustomListData(
+      listName: _lists[listIndex].listName,
+      listData: List<OfflineMedia>.from(_lists[listIndex].listData),
+      unresolvedMediaKeys: List<String>.from(
+        _lists[listIndex].unresolvedMediaKeys,
+      ),
+    );
     AnymeXSheet.custom(
       _ListMediaEditorBottomSheet(
-        listData: _lists[listIndex],
+        listData: listDraft,
         type: widget.type,
-        onListChanged: () {
+        onListChanged: (changedList) async {
+          if (listIndex >= _lists.length) return false;
           setState(() {
-            _saveListData();
+            _lists[listIndex] = changedList;
           });
+          return _saveListData();
         },
       ),
       context,
@@ -709,11 +838,11 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
     );
   }
 
-  void _showRenameDialog(int index) {
+  Future<void> _showRenameDialog(int index) async {
     final controller = TextEditingController(text: _lists[index].listName);
     final theme = Theme.of(context);
 
-    AnymeXDialog(
+    await AnymeXDialog(
       title: context.l10n.renameList,
       contentWidget: TextField(
         controller: controller,
@@ -721,9 +850,7 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
         style: TextStyle(color: theme.colorScheme.onSurface),
         decoration: InputDecoration(
           hintText: context.l10n.enterListName,
-          hintStyle: TextStyle(
-            color: theme.colorScheme.onSurface.opaque(0.5),
-          ),
+          hintStyle: TextStyle(color: theme.colorScheme.onSurface.opaque(0.5)),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide(
@@ -739,45 +866,68 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
         ),
       ),
       confirmText: context.l10n.rename,
-      onConfirm: () {
-        if (controller.text.isNotEmpty &&
-            controller.text != _lists[index].listName) {
-          if (_lists.any((list) => list.listName == controller.text)) {
+      onConfirm: () async {
+        final name = controller.text.trim();
+        if (name.isNotEmpty && name != _lists[index].listName) {
+          if (_lists.any((list) => list.listName == name)) {
             snackBar(context.l10n.listNameAlreadyExists);
             return;
           }
 
+          final oldName = _lists[index].listName;
+          final wasHidden = offlineStorage.isCustomListHidden(
+            oldName,
+            widget.type.index,
+          );
           setState(() {
-            _lists[index].listName = controller.text;
+            _lists[index].listName = name;
           });
-          _saveListData();
-          HapticFeedback.lightImpact();
+          final saved = await _saveListData();
+          if (saved && wasHidden) {
+            await offlineStorage.toggleCustomListHidden(
+              oldName,
+              widget.type.index,
+            );
+            await offlineStorage.toggleCustomListHidden(
+              name,
+              widget.type.index,
+            );
+          }
+          if (saved) HapticFeedback.lightImpact();
         }
       },
     ).show(context);
+    controller.dispose();
   }
 
   void _showDeleteDialog(int index) {
     AnymeXDialog(
       title: context.l10n.deleteList,
-      message:
-          context.l10n.areYouSureYouWant3(_lists[index].listName),
+      message: context.l10n.areYouSureYouWant3(_lists[index].listName),
       confirmText: context.l10n.delete,
-      onConfirm: () {
+      onConfirm: () async {
+        final name = _lists[index].listName;
+        final wasHidden = offlineStorage.isCustomListHidden(
+          name,
+          widget.type.index,
+        );
         setState(() {
           _lists.removeAt(index);
-          _saveListData();
         });
-        HapticFeedback.mediumImpact();
+        final saved = await _saveListData();
+        if (saved && wasHidden) {
+          await offlineStorage.toggleCustomListHidden(name, widget.type.index);
+        }
+        if (saved) HapticFeedback.mediumImpact();
       },
     ).show(context);
   }
 
-  void _showCreateListDialog() {
+  Future<void> _showCreateListDialog() async {
     final controller = TextEditingController();
     final theme = Theme.of(context);
 
-    AnymeXDialog(
+    await AnymeXDialog(
       title: context.l10n.createNewList,
       contentWidget: TextField(
         controller: controller,
@@ -785,9 +935,7 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
         style: TextStyle(color: theme.colorScheme.onSurface),
         decoration: InputDecoration(
           hintText: context.l10n.enterListName,
-          hintStyle: TextStyle(
-            color: theme.colorScheme.onSurface.opaque(0.5),
-          ),
+          hintStyle: TextStyle(color: theme.colorScheme.onSurface.opaque(0.5)),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(16),
             borderSide: BorderSide(
@@ -803,31 +951,30 @@ class _CustomListsEditorState extends State<CustomListsEditor> {
         ),
       ),
       confirmText: context.l10n.create,
-      onConfirm: () {
-        if (controller.text.isNotEmpty) {
-          if (_lists.any((list) => list.listName == controller.text)) {
+      onConfirm: () async {
+        final name = controller.text.trim();
+        if (name.isNotEmpty) {
+          if (_lists.any((list) => list.listName == name)) {
             snackBar(context.l10n.listNameAlreadyExists);
             return;
           }
 
           setState(() {
-            _lists.add(CustomListData(
-              listName: controller.text,
-              listData: [],
-            ));
+            _lists.add(CustomListData(listName: name, listData: []));
           });
-          _saveListData();
+          await _saveListData();
           HapticFeedback.lightImpact();
         }
       },
     ).show(context);
+    controller.dispose();
   }
 }
 
 class _ListMediaEditorBottomSheet extends StatefulWidget {
   final CustomListData listData;
   final ItemType type;
-  final VoidCallback onListChanged;
+  final Future<bool> Function(CustomListData listData) onListChanged;
 
   const _ListMediaEditorBottomSheet({
     required this.listData,
@@ -863,13 +1010,14 @@ class __ListMediaEditorBottomSheetState
     super.dispose();
   }
 
-  void _removeSingleMediaItem(int itemIndex) {
+  Future<void> _removeSingleMediaItem(int itemIndex) async {
     final itemName =
         widget.listData.listData[itemIndex].name ?? context.l10n.itemLabel;
     setState(() {
       widget.listData.listData.removeAt(itemIndex);
     });
-    widget.onListChanged();
+    final saved = await widget.onListChanged(widget.listData);
+    if (!saved && kIsWeb && mounted) Navigator.of(context).pop();
     HapticFeedback.lightImpact();
     snackBar(context.l10n.removed(itemName.toString()));
   }
@@ -877,11 +1025,12 @@ class __ListMediaEditorBottomSheetState
   void _deleteSelectedItems() {
     AnymeXDialog(
       title: context.l10n.removeItems,
-      message:
-          context.l10n.confirmRemoveSelectedFromList(
-            _selectedItemIndices.length.toString(), widget.listData.listName),
+      message: context.l10n.confirmRemoveSelectedFromList(
+        _selectedItemIndices.length.toString(),
+        widget.listData.listName,
+      ),
       confirmText: context.l10n.remove,
-      onConfirm: () {
+      onConfirm: () async {
         final sortedIndices = _selectedItemIndices.toList()
           ..sort((a, b) => b.compareTo(a));
 
@@ -892,7 +1041,8 @@ class __ListMediaEditorBottomSheetState
           _selectedItemIndices.clear();
           _isMultiSelectMode = false;
         });
-        widget.onListChanged();
+        final saved = await widget.onListChanged(widget.listData);
+        if (!saved && kIsWeb && mounted) Navigator.of(context).pop();
         HapticFeedback.mediumImpact();
         snackBar(context.l10n.selectedItemsRemoved);
       },
@@ -908,18 +1058,15 @@ class __ListMediaEditorBottomSheetState
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(6),
         border: Border.all(
-          color:
-              isSelected ? colors.primary : colors.onSurface.withOpacity(0.24),
+          color: isSelected
+              ? colors.primary
+              : colors.onSurface.withOpacity(0.24),
           width: 2,
         ),
         color: isSelected ? colors.primary : Colors.transparent,
       ),
       child: isSelected
-          ? Icon(
-              Icons.check_rounded,
-              size: 14,
-              color: colors.onPrimary,
-            )
+          ? Icon(Icons.check_rounded, size: 14, color: colors.onPrimary)
           : null,
     );
   }
@@ -993,17 +1140,21 @@ class __ListMediaEditorBottomSheetState
                       decoration: BoxDecoration(
                         color: colors.surfaceContainer.withOpacity(0.4),
                         borderRadius: const BorderRadius.horizontal(
-                            left: Radius.circular(12),
-                            right: Radius.circular(5)),
-                        border:
-                            Border.all(color: colors.outline.withOpacity(0.1)),
+                          left: Radius.circular(12),
+                          right: Radius.circular(5),
+                        ),
+                        border: Border.all(
+                          color: colors.outline.withOpacity(0.1),
+                        ),
                       ),
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       child: Row(
                         children: [
-                          Icon(Iconsax.search_normal_1,
-                              color: colors.onSurface.withOpacity(0.5),
-                              size: 18),
+                          Icon(
+                            Iconsax.search_normal_1,
+                            color: colors.onSurface.withOpacity(0.5),
+                            size: 18,
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: TextField(
@@ -1027,9 +1178,11 @@ class __ListMediaEditorBottomSheetState
                           if (_searchQuery.isNotEmpty)
                             GestureDetector(
                               onTap: () => _searchController.clear(),
-                              child: Icon(Icons.close_rounded,
-                                  color: colors.onSurface.withOpacity(0.6),
-                                  size: 18),
+                              child: Icon(
+                                Icons.close_rounded,
+                                color: colors.onSurface.withOpacity(0.6),
+                                size: 18,
+                              ),
                             ),
                         ],
                       ),
@@ -1037,27 +1190,31 @@ class __ListMediaEditorBottomSheetState
                   ),
                   const SizedBox(width: 2),
                   InkWell(
-                      onTap: () {
-                        setState(() {
-                          _isMultiSelectMode = !_isMultiSelectMode;
-                          _selectedItemIndices.clear();
-                        });
-                        HapticFeedback.lightImpact();
-                      },
-                      child: Container(
-                          width: 46,
-                          height: 46,
-                          decoration: BoxDecoration(
-                            border: Border.all(
-                                color: colors.outline.withOpacity(0.1)),
-                            color: colors.surfaceContainer.withOpacity(0.4),
-                            borderRadius: const BorderRadius.horizontal(
-                                right: Radius.circular(12),
-                                left: Radius.circular(5)),
-                          ),
-                          child: Center(
-                              child: _buildCheckmark(
-                                  context, _isMultiSelectMode)))),
+                    onTap: () {
+                      setState(() {
+                        _isMultiSelectMode = !_isMultiSelectMode;
+                        _selectedItemIndices.clear();
+                      });
+                      HapticFeedback.lightImpact();
+                    },
+                    child: Container(
+                      width: 46,
+                      height: 46,
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: colors.outline.withOpacity(0.1),
+                        ),
+                        color: colors.surfaceContainer.withOpacity(0.4),
+                        borderRadius: const BorderRadius.horizontal(
+                          right: Radius.circular(12),
+                          left: Radius.circular(5),
+                        ),
+                      ),
+                      child: Center(
+                        child: _buildCheckmark(context, _isMultiSelectMode),
+                      ),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
@@ -1074,8 +1231,9 @@ class __ListMediaEditorBottomSheetState
                           final entry = filteredItems[index];
                           final itemIndex = entry.key;
                           final media = entry.value;
-                          final isSelected =
-                              _selectedItemIndices.contains(itemIndex);
+                          final isSelected = _selectedItemIndices.contains(
+                            itemIndex,
+                          );
 
                           return Container(
                             margin: const EdgeInsets.only(bottom: 10),
@@ -1123,16 +1281,20 @@ class __ListMediaEditorBottomSheetState
                                         onTap: () {
                                           setState(() {
                                             if (isSelected) {
-                                              _selectedItemIndices
-                                                  .remove(itemIndex);
+                                              _selectedItemIndices.remove(
+                                                itemIndex,
+                                              );
                                             } else {
-                                              _selectedItemIndices
-                                                  .add(itemIndex);
+                                              _selectedItemIndices.add(
+                                                itemIndex,
+                                              );
                                             }
                                           });
                                         },
                                         child: _buildCheckmark(
-                                            context, isSelected),
+                                          context,
+                                          isSelected,
+                                        ),
                                       ),
                                       const SizedBox(width: 12),
                                     ],
@@ -1168,8 +1330,9 @@ class __ListMediaEditorBottomSheetState
                                             Container(
                                               padding:
                                                   const EdgeInsets.symmetric(
-                                                      horizontal: 8,
-                                                      vertical: 3),
+                                                    horizontal: 8,
+                                                    vertical: 3,
+                                                  ),
                                               decoration: BoxDecoration(
                                                 color: colors.primary
                                                     .withOpacity(0.12),
@@ -1193,14 +1356,18 @@ class __ListMediaEditorBottomSheetState
                                       IconButton(
                                         onPressed: () =>
                                             _removeSingleMediaItem(itemIndex),
-                                        icon: Icon(Icons.close_rounded,
-                                            color: colors.error, size: 18),
+                                        icon: Icon(
+                                          Icons.close_rounded,
+                                          color: colors.error,
+                                          size: 18,
+                                        ),
                                         style: IconButton.styleFrom(
-                                          backgroundColor:
-                                              colors.error.withOpacity(0.1),
+                                          backgroundColor: colors.error
+                                              .withOpacity(0.1),
                                           shape: RoundedRectangleBorder(
-                                            borderRadius:
-                                                BorderRadius.circular(12),
+                                            borderRadius: BorderRadius.circular(
+                                              12,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -1225,11 +1392,14 @@ class __ListMediaEditorBottomSheetState
                   filter: ImageFilter.blur(sigmaX: 10, sigmaY: 10),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 12),
+                      horizontal: 20,
+                      vertical: 12,
+                    ),
                     decoration: BoxDecoration(
                       color: colors.surfaceContainer.withOpacity(0.85),
-                      border:
-                          Border.all(color: colors.outline.withOpacity(0.15)),
+                      border: Border.all(
+                        color: colors.outline.withOpacity(0.15),
+                      ),
                       borderRadius: BorderRadius.circular(24),
                     ),
                     child: Row(
@@ -1251,8 +1421,12 @@ class __ListMediaEditorBottomSheetState
                                   allItems.length) {
                                 _selectedItemIndices.clear();
                               } else {
-                                _selectedItemIndices.addAll(List.generate(
-                                    allItems.length, (index) => index));
+                                _selectedItemIndices.addAll(
+                                  List.generate(
+                                    allItems.length,
+                                    (index) => index,
+                                  ),
+                                );
                               }
                             });
                           },
@@ -1272,8 +1446,11 @@ class __ListMediaEditorBottomSheetState
                           onPressed: _selectedItemIndices.isNotEmpty
                               ? _deleteSelectedItems
                               : null,
-                          icon: Icon(Iconsax.trash,
-                              color: colors.onError, size: 16),
+                          icon: Icon(
+                            Iconsax.trash,
+                            color: colors.onError,
+                            size: 16,
+                          ),
                           label: AnymeXText(
                             context.l10n.remove,
                             style: TextStyle(
@@ -1290,7 +1467,9 @@ class __ListMediaEditorBottomSheetState
                               borderRadius: BorderRadius.circular(14),
                             ),
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 10),
+                              horizontal: 16,
+                              vertical: 10,
+                            ),
                             elevation: 0,
                           ),
                         ),

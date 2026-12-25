@@ -1,0 +1,83 @@
+'use strict';
+
+const ANILIST_ORIGIN = 'https://graphql.anilist.co';
+
+function fixtureMedia(itemType) {
+  const isManga = itemType === 'manga';
+  const title = isManga ? 'AnymeX Smoke Manga' : 'AnymeX Smoke Anime';
+  return {
+    id: isManga ? 900002 : 900001,
+    idMal: null,
+    title: {
+      userPreferred: title,
+      english: title,
+      romaji: title,
+      native: title,
+    },
+    synonyms: [],
+    description: 'Synthetic browser collection fixture.',
+    coverImage: { color: '#456789', large: '', extraLarge: '' },
+    bannerImage: null,
+    type: isManga ? 'MANGA' : 'ANIME',
+    averageScore: 82,
+    episodes: isManga ? null : 12,
+    chapters: isManga ? 20 : null,
+    season: null,
+    seasonYear: 2025,
+    duration: 24,
+    status: 'FINISHED',
+    format: isManga ? 'MANGA' : 'TV',
+    popularity: 1000,
+    countryOfOrigin: 'JP',
+    source: 'ORIGINAL',
+    startDate: { year: 2025, month: 1, day: 1 },
+    endDate: { year: 2025, month: 12, day: 31 },
+    genres: ['Drama'],
+    tags: [],
+    studios: { nodes: [] },
+    characters: { edges: [] },
+    nextAiringEpisode: null,
+    rankings: [],
+    favourites: 0,
+    staffPreview: { edges: [] },
+    externalLinks: [],
+    trailer: null,
+    relations: { edges: [] },
+    recommendations: { edges: [] },
+  };
+}
+
+async function fulfillAniListFixture(route) {
+  const requestUrl = new URL(route.request().url());
+  if (requestUrl.origin !== ANILIST_ORIGIN) return false;
+
+  const body = route.request().postDataJSON() || {};
+  if (typeof body.variables?.search === 'string') {
+    const itemType = /type:\s*MANGA/i.test(body.query || '') ? 'manga' : 'anime';
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        data: {
+          Page: { media: [fixtureMedia(itemType)] },
+        },
+      }),
+    });
+    return true;
+  }
+
+  const itemType = Number(body.variables?.id) === 900002 ? 'manga' : 'anime';
+  await route.fulfill({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({
+      data: {
+        Media: fixtureMedia(itemType),
+        Page: { mediaList: [] },
+      },
+    }),
+  });
+  return true;
+}
+
+module.exports = { fulfillAniListFixture };

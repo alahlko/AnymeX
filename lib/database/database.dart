@@ -9,6 +9,7 @@ import 'package:anymex/database/isar_models/key_value.dart';
 import 'package:anymex/database/isar_models/offline_media.dart';
 import 'package:anymex/database/isar_models/daily_activity.dart';
 import 'package:anymex/database/isar_models/media_stats.dart';
+import 'package:anymex/database/browser_library_store.dart';
 import 'package:anymex/database/kv_helper.dart';
 import 'package:anymex/services/crash_detector.dart';
 import 'package:anymex/utils/logger.dart';
@@ -24,6 +25,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../widgets/non_widgets/snackbar.dart';
 import '../main.dart';
+
 import 'package:anymex/utils/app_directories.dart';
 
 class Database {
@@ -35,7 +37,7 @@ class Database {
         OfflineMediaSchema,
         CustomListSchema,
         DailyActivitySchema,
-        MediaStatsSchema
+        MediaStatsSchema,
       ],
       directory: dir.path,
       name: 'AnymeX',
@@ -45,6 +47,14 @@ class Database {
 
   Future<void> init() async {
     if (kIsWeb) {
+      try {
+        if (!Get.isRegistered<BrowserLibraryStore>()) {
+          final store = await BrowserLibraryStore.open();
+          Get.put<BrowserLibraryStore>(store, permanent: true);
+        }
+      } catch (e) {
+        Logger.e('Browser library storage could not be initialized: $e');
+      }
       try {
         await KvHelper.initializeBrowserStorage();
       } catch (e) {
@@ -81,7 +91,8 @@ class Database {
         }
       } catch (e2) {
         Logger.e(
-            'Lock recovery failed: $e2. Creating backup before recovery...');
+          'Lock recovery failed: $e2. Creating backup before recovery...',
+        );
         try {
           dir = await getDatabaseDirectory();
           final dbFile = File(path.join(dir!.path, 'AnymeX.isar'));
@@ -130,19 +141,20 @@ class Database {
         await AnymeXExtensionBridge.init(
           isarInstance: isar,
           http: networkManager.compatibleClient,
-          getDirectory: ({
-            String? subPath,
-            bool useCustomPath = false,
-            bool useSystemPath = false,
-          }) async {
-            final d = Directory(path.join(dir!.path, subPath ?? ''));
+          getDirectory:
+              ({
+                String? subPath,
+                bool useCustomPath = false,
+                bool useSystemPath = false,
+              }) async {
+                final d = Directory(path.join(dir!.path, subPath ?? ''));
 
-            if (!await d.exists()) {
-              await d.create(recursive: true);
-            }
+                if (!await d.exists()) {
+                  await d.create(recursive: true);
+                }
 
-            return d;
-          },
+                return d;
+              },
         );
       } finally {
         if (!isBridgeBlocked) {

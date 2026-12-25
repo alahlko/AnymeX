@@ -2,6 +2,7 @@
 
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
+const { fulfillAniListFixture } = require('./library-fixtures.cjs');
 
 const baseUrl = process.argv[2] || 'http://127.0.0.1:8765/';
 const baseOrigin = new URL(baseUrl).origin;
@@ -59,6 +60,7 @@ async function createSmokePage(browser, label, viewport) {
   await context.addInitScript(flutterPreferenceScript);
   await context.route('**/*', async (route) => {
     const requestUrl = new URL(route.request().url());
+    if (await fulfillAniListFixture(route)) return;
     if (requestUrl.href === inviteLinksUrl) {
       await route.fulfill({
         status: 200,
@@ -176,6 +178,78 @@ async function verifyProfileJourney(smoke) {
   await assertNoRuntimeError(page, pageErrors);
 }
 
+async function verifyBrowserCollectionsJourney(smoke, itemType) {
+  const { page, pageErrors, label } = smoke;
+  const isManga = itemType === 'manga';
+  const title = isManga ? 'AnymeX Smoke Manga' : 'AnymeX Smoke Anime';
+  const mediaId = isManga ? '900002' : '900001';
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('flutter-view').waitFor({ timeout: 30000 });
+  await enableFlutterAccessibility(page, 'anymex-nav-anime');
+  await clickIdentifier(page, isManga ? 'anymex-nav-manga' : 'anymex-nav-anime');
+  await clickIdentifier(page, isManga ? 'anymex-manga-search' : 'anymex-anime-search');
+
+  const search = page.getByRole('textbox').first();
+  await search.waitFor({ state: 'visible', timeout: 20000 });
+  await search.fill(title);
+  await search.press('Enter');
+  await clickIdentifier(page, `anymex-search-result-${mediaId}`);
+  await clickIdentifier(page, 'anymex-collection-action');
+
+  const defaultCollection = page.locator(
+    '[flt-semantics-identifier="anymex-collection-list-Default"]',
+  );
+  await defaultCollection.waitFor({ state: 'visible', timeout: 20000 });
+  await defaultCollection.click();
+  await page.getByText('Save', { exact: true }).last().click();
+  await page
+    .locator('[flt-semantics-identifier="anymex-navigate-back"]')
+    .waitFor({ state: 'visible', timeout: 20000 });
+  await assertNoRuntimeError(page, pageErrors);
+  await clickIdentifier(page, 'anymex-navigate-back');
+  await clickIdentifier(page, 'anymex-search-back');
+  await clickIdentifier(page, 'anymex-nav-library');
+  if (isManga) await clickIdentifier(page, 'anymex-library-type-manga');
+
+  const libraryItem = page.locator(
+    `[flt-semantics-identifier="anymex-library-item-${mediaId}"]`,
+  );
+  await libraryItem.waitFor({ state: 'visible', timeout: 20000 });
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('flutter-view').waitFor({ timeout: 30000 });
+  await enableFlutterAccessibility(page, 'anymex-nav-library');
+  await clickIdentifier(page, 'anymex-nav-library');
+  if (isManga) await clickIdentifier(page, 'anymex-library-type-manga');
+  await libraryItem.waitFor({ state: 'visible', timeout: 20000 });
+
+  await clickIdentifier(page, `anymex-library-item-${mediaId}`);
+  await clickIdentifier(page, 'anymex-collection-action');
+  const savedCollection = page.locator(
+    '[flt-semantics-identifier="anymex-collection-list-Default"]',
+  );
+  await savedCollection.waitFor({ state: 'visible', timeout: 20000 });
+  const checkedCollection = savedCollection.locator('[aria-checked="true"]');
+  await checkedCollection.waitFor({ state: 'attached', timeout: 10000 });
+  await savedCollection.click();
+  await page.getByText('Save', { exact: true }).last().click();
+  await clickIdentifier(page, 'anymex-navigate-back');
+  if (isManga) await clickIdentifier(page, 'anymex-library-type-manga');
+  await libraryItem.waitFor({ state: 'detached', timeout: 20000 });
+
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('flutter-view').waitFor({ timeout: 30000 });
+  await enableFlutterAccessibility(page, 'anymex-nav-library');
+  await clickIdentifier(page, 'anymex-nav-library');
+  if (isManga) await clickIdentifier(page, 'anymex-library-type-manga');
+  await libraryItem.waitFor({ state: 'detached', timeout: 20000 });
+  await clickIdentifier(page, 'anymex-library-history');
+  await libraryItem.waitFor({ state: 'detached', timeout: 10000 });
+  await assertNoRuntimeError(page, pageErrors);
+  console.log(`${label}: ${itemType} collection save, reload, remove, and empty history passed`);
+}
+
 async function main() {
   const browser = await chromium.launch({ headless: true });
   const smokes = [];
@@ -189,6 +263,7 @@ async function main() {
     );
     await finishGuestOnboarding(smokes[0]);
     await verifyProfileJourney(smokes[0]);
+    await verifyBrowserCollectionsJourney(smokes[0], 'anime');
 
     smokes.push(
       await createSmokePage(browser, 'mobile', {
@@ -198,6 +273,7 @@ async function main() {
     );
     await finishGuestOnboarding(smokes[1]);
     await verifyProfileJourney(smokes[1]);
+    await verifyBrowserCollectionsJourney(smokes[1], 'manga');
 
     for (const smoke of smokes) {
       assert.deepEqual(

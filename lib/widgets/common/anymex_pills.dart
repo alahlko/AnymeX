@@ -23,6 +23,7 @@ class PillItem {
   final int? count;
 
   final String? countText;
+  final String? semanticsIdentifier;
 
   const PillItem({
     this.label = '',
@@ -34,6 +35,7 @@ class PillItem {
     this.child,
     this.count,
     this.countText,
+    this.semanticsIdentifier,
   });
 }
 
@@ -198,12 +200,16 @@ class AnymeXPills extends StatelessWidget {
         final duration = Duration(milliseconds: isPressed ? 110 : 420);
         final curve = isPressed ? Curves.easeOutCubic : springCurve;
 
-        return GestureDetector(
-          onTapDown: (_) => setPillState(() => isPressed = true),
-          onTapUp: (_) => setPillState(() => isPressed = false),
-          onTapCancel: () => setPillState(() => isPressed = false),
-          onTap: item.onTap,
-          child: AnimatedScale(
+        return Semantics(
+          identifier: item.semanticsIdentifier,
+          button: true,
+          selected: item.isSelected,
+          child: GestureDetector(
+            onTapDown: (_) => setPillState(() => isPressed = true),
+            onTapUp: (_) => setPillState(() => isPressed = false),
+            onTapCancel: () => setPillState(() => isPressed = false),
+            onTap: item.onTap,
+            child: AnimatedScale(
             scale: isPressed ? 0.94 : 1.0,
             duration: duration,
             curve: curve,
@@ -226,6 +232,7 @@ class AnymeXPills extends StatelessWidget {
                 ),
               ),
               child: item.child ?? _buildDefaultPillContent(item, colors),
+            ),
             ),
           ),
         );
