@@ -284,6 +284,7 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
     )
     .waitFor({ state: 'attached', timeout: 10000 });
   await page.getByText('Save', { exact: true }).last().click();
+  await defaultCollection.waitFor({ state: 'detached', timeout: 20000 });
   await assertNoRuntimeError(page, pageErrors);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('flutter-view').waitFor({ timeout: 30000 });
@@ -323,6 +324,7 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
   await checkedCollection.waitFor({ state: 'attached', timeout: 10000 });
   await savedCollection.click();
   await page.getByText('Save', { exact: true }).last().click();
+  await savedCollection.waitFor({ state: 'detached', timeout: 20000 });
   await assertNoRuntimeError(page, pageErrors);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('flutter-view').waitFor({ timeout: 30000 });
