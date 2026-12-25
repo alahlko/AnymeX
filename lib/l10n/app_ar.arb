@@ -1376,6 +1376,7 @@
   "runtimeHost": "مضيف بيئة التشغيل",
   "runtimeHostReleases": "إصدارات مضيف بيئة التشغيل",
   "runtimeHostRequired": "مضيف بيئة التشغيل مطلوب",
+  "webExtensionRuntimeUnavailable": "لم يتم ربط مهيّئ بيئة تشغيل الإضافات للمتصفح بعد. لا تتوفر الإضافات والمستودعات المثبتة محليًا في جلسة المتصفح هذه.",
   "safetyFeatures": "ميزات الأمان:",
   "saturation": "التشبع",
   "sauceSearcher": "باحث المصدر (Sauce)",

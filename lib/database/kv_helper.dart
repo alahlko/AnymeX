@@ -39,15 +39,19 @@ class KvHelper {
     _cache.clear();
     _missingKeys.clear();
     for (final key in preferences.getKeys()) {
-      final raw = preferences.getString(key);
-      if (raw == null) continue;
       try {
+        final raw = preferences.getString(key);
+        if (raw == null) continue;
         final decoded = jsonDecode(raw);
         if (decoded is Map<String, dynamic> && decoded.containsKey('val')) {
           _cache[key] = decoded['val'];
+        } else {
+          _missingKeys.add(key);
         }
-      } catch (_) {
+      } catch (error) {
         // Ignore browser preference values not written by KvHelper.
+        _missingKeys.add(key);
+        Logger.w('Ignoring invalid browser preference $key: $error');
       }
     }
   }
@@ -172,7 +176,10 @@ class KvHelper {
         unawaited(
           storage
               .setString(key, jsonEncode({'val': value}))
-              .then<void>((_) {}),
+              .then<void>((_) {})
+              .catchError((Object error) {
+                Logger.e('Failed to persist browser preference $key: $error');
+              }),
         );
       }
       return;
@@ -212,7 +219,11 @@ class KvHelper {
     if (kIsWeb) {
       final storage = _browserStorage;
       if (storage != null) {
-        unawaited(storage.remove(key).then<void>((_) {}));
+        unawaited(
+          storage.remove(key).then<void>((_) {}).catchError((Object error) {
+            Logger.e('Failed to remove browser preference $key: $error');
+          }),
+        );
       }
       return;
     }

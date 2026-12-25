@@ -45,7 +45,11 @@ class Database {
 
   Future<void> init() async {
     if (kIsWeb) {
-      await KvHelper.initializeBrowserStorage();
+      try {
+        await KvHelper.initializeBrowserStorage();
+      } catch (e) {
+        Logger.e('Browser preferences could not be initialized: $e');
+      }
       if (!Get.isRegistered<NetworkManager>()) {
         Get.put(NetworkManager(), permanent: true);
       }
@@ -177,6 +181,7 @@ class Database {
   }
 
   Future<bool> requestPermission() async {
+    if (kIsWeb) return true;
     Permission permission = Permission.manageExternalStorage;
     if (Platform.isAndroid) {
       if (await permission.isGranted) {

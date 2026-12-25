@@ -1428,6 +1428,7 @@
   "runtimeHost": "Runtime Host",
   "runtimeHostReleases": "Runtime Host Releases",
   "runtimeHostRequired": "Runtime Host Required",
+  "webExtensionRuntimeUnavailable": "The browser extension runtime adapter is not connected yet. Installed native extensions and repositories are not available in this browser session.",
   "safetyFeatures": "Safety features:",
   "saturation": "Saturation",
   "sauceSearcher": "Sauce Searcher",

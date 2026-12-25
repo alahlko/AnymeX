@@ -11,6 +11,7 @@ import 'package:anymex/utils/theme_extensions.dart';
 import 'package:anymex/utils/extension_utils.dart';
 import 'package:anymex/widgets/anymex_widgets/anymex_progress.dart';
 import 'package:anymex_extension_runtime_bridge/anymex_extension_runtime_bridge.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -376,7 +377,7 @@ class _ReaderViewState extends State<ReaderView> with TickerProviderStateMixin {
       final dpr = MediaQuery.devicePixelRatioOf(context);
       final targetWidth = ((calculatedWidth ?? screenWidth) * dpr).round();
 
-      final upscaleFuture = ctrl.upscalingEnabled.value
+      final upscaleFuture = !kIsWeb && ctrl.upscalingEnabled.value
           ? PageUpscaleService.instance.upscaled(
               page,
               ctrl.currentUpscaleConfig,

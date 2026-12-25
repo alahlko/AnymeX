@@ -409,7 +409,7 @@ class _ContinuousReaderViewState extends State<ContinuousReaderView>
       final dpr = MediaQuery.devicePixelRatioOf(context);
       final targetWidth = (calculatedWidth * dpr).round();
 
-      final upscaleFuture = ctrl.upscalingEnabled.value
+      final upscaleFuture = !kIsWeb && ctrl.upscalingEnabled.value
           ? PageUpscaleService.instance.upscaled(
               page,
               ctrl.currentUpscaleConfig,

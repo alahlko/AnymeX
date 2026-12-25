@@ -24,6 +24,7 @@ import 'package:anymex_extension_runtime_bridge/ExtensionManager.dart';
 import 'package:anymex_extension_runtime_bridge/Extensions/Extensions.dart';
 import 'package:anymex_extension_runtime_bridge/Models/Source.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
@@ -365,6 +366,26 @@ class _SettingsExtensionsState extends State<SettingsExtensions> {
     final colors = context.colors;
     final isDesktop = MediaQuery.sizeOf(context).width > 600;
     final hPad = isDesktop ? 24.0 : 16.0;
+
+    if (kIsWeb) {
+      return AnymeXScaffold(
+        showHeader: false,
+        body: Padding(
+          padding: EdgeInsets.symmetric(horizontal: hPad),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              AnymeXHeader(title: context.l10n.extensions),
+              const SizedBox(height: 16),
+              Text(
+                context.l10n.webExtensionRuntimeUnavailable,
+                style: TextStyle(color: colors.onSurfaceVariant),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
 
     return AnymeXScaffold(
       showHeader: false,

@@ -428,13 +428,13 @@ class Settings extends GetxController {
   Future<void> saveWriteLogToFile(bool value) async {
     writeLogToFile.value = value;
     General.writeLogToFile.set(value);
-    await Logger.setFileLoggingEnabled(value);
+    await Logger.setFileLoggingEnabled(kIsWeb ? false : value);
   }
 
   Future<void> saveCustomLogDirectory(String value) async {
     customLogDirectory.value = value;
     General.customLogDirectory.set(value);
-    if (writeLogToFile.value) {
+    if (!kIsWeb && writeLogToFile.value) {
       await Logger.setFileLoggingEnabled(true, customPath: value);
     }
   }

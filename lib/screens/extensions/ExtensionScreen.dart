@@ -20,6 +20,7 @@ import 'package:anymex/widgets/common/source_selector.dart';
 import 'package:anymex/widgets/header/header.dart';
 import 'package:anymex/widgets/common/scroll_aware_app_bar.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -101,15 +102,17 @@ class _ExtensionScreenState extends State<ExtensionScreen>
               title: context.l10n.extensions,
               subtitle: context.l10n.managePluginsSources,
               actions: [
-                HeaderActionButton(
-                  icon: HugeIcons.strokeRoundedPlug01,
-                  onTap: () => navigate(() => const SettingsAddons()),
-                ),
-                const SizedBox(width: 2),
-                HeaderActionButton(
-                  icon: Icons.build_outlined,
-                  onTap: () => navigate(() => const ExtensionTestPage()),
-                ),
+                if (!kIsWeb) ...[
+                  HeaderActionButton(
+                    icon: HugeIcons.strokeRoundedPlug01,
+                    onTap: () => navigate(() => const SettingsAddons()),
+                  ),
+                  const SizedBox(width: 2),
+                  HeaderActionButton(
+                    icon: Icons.build_outlined,
+                    onTap: () => navigate(() => const ExtensionTestPage()),
+                  ),
+                ],
                 const SizedBox(width: 2),
                 HeaderActionButton(
                   icon: HugeIcons.strokeRoundedGithub,
@@ -127,6 +130,7 @@ class _ExtensionScreenState extends State<ExtensionScreen>
             action: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (!kIsWeb) ...[
                 IconButton(
                   icon: Icon(HugeIcons.strokeRoundedPlug01,
                       color: theme.primary, size: 20),
@@ -149,6 +153,7 @@ class _ExtensionScreenState extends State<ExtensionScreen>
                   ),
                 ),
                 const SizedBox(width: 4),
+                ],
                 IconButton(
                   icon: Icon(HugeIcons.strokeRoundedGithub,
                       color: theme.primary, size: 20),
@@ -164,6 +169,31 @@ class _ExtensionScreenState extends State<ExtensionScreen>
           ),
         ],
         const SizedBox(height: 12),
+        if (kIsWeb) ...[
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: DecoratedBox(
+              decoration: BoxDecoration(
+                color: theme.surfaceContainerHighest.withValues(alpha: 0.5),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(14),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline_rounded, color: theme.primary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(context.l10n.webExtensionRuntimeUnavailable),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 10),
+        ],
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: _buildContentTypeBar(),
@@ -195,15 +225,17 @@ class _ExtensionScreenState extends State<ExtensionScreen>
                   title: context.l10n.extensions,
                   subtitle: context.l10n.managePluginsSources,
                   actions: [
-                    HeaderActionButton(
-                      icon: HugeIcons.strokeRoundedPlug01,
-                      onTap: () => navigate(() => const SettingsAddons()),
-                    ),
-                    const SizedBox(width: 2),
-                    HeaderActionButton(
-                      icon: Icons.build_outlined,
-                      onTap: () => navigate(() => const ExtensionTestPage()),
-                    ),
+                    if (!kIsWeb) ...[
+                      HeaderActionButton(
+                        icon: HugeIcons.strokeRoundedPlug01,
+                        onTap: () => navigate(() => const SettingsAddons()),
+                      ),
+                      const SizedBox(width: 2),
+                      HeaderActionButton(
+                        icon: Icons.build_outlined,
+                        onTap: () => navigate(() => const ExtensionTestPage()),
+                      ),
+                    ],
                     const SizedBox(width: 2),
                     HeaderActionButton(
                       icon: HugeIcons.strokeRoundedGithub,

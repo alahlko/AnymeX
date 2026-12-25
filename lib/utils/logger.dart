@@ -134,7 +134,7 @@ class Logger {
   }
 
   static Future<void> checkAndLogPreviousCrash() async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     final report = await CrashDetector.consumeCrashReport();
     if (report == null) return;
 
@@ -179,6 +179,12 @@ class Logger {
   }
 
   static Future<void> _ensureLogFileReady({String? customPath}) async {
+    if (kIsWeb) {
+      _logFile = null;
+      _fileSink = null;
+      _writeToFileEnabled = false;
+      return;
+    }
     try {
       final documentsDirectory = customPath != null && customPath.isNotEmpty
           ? Directory(customPath)

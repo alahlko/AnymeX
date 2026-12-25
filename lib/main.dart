@@ -83,7 +83,6 @@ import 'package:anymex/widgets/helper/platform_builder.dart';
 import 'package:anymex/widgets/non_widgets/settings_sheet.dart';
 import 'package:anymex/widgets/non_widgets/snackbar.dart';
 import 'package:app_links/app_links.dart';
-import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
@@ -105,8 +104,6 @@ import 'package:anymex/l10n/locale_controller.dart';
 
 late Isar isar;
 final appLinks = AppLinks();
-
-FirebaseAnalytics analytics = FirebaseAnalytics.instance;
 
 class MyHttpoverrides extends HttpOverrides {
   @override
@@ -401,12 +398,14 @@ void _initializeGetxController() {
   register('MediaModeController', () => Get.lazyPut(() => MediaModeController()));
   register('DownloadSearchController', () => Get.lazyPut(() => DownloadSearchController()));
 
-  unawaited(
-    safeCall(
-      () => StorageManagerService().enforceImageCacheLimit(),
-      errorMessage: 'Failed to enforce image cache limit',
-    ),
-  );
+  if (!kIsWeb) {
+    unawaited(
+      safeCall(
+        () => StorageManagerService().enforceImageCacheLimit(),
+        errorMessage: 'Failed to enforce image cache limit',
+      ),
+    );
+  }
 }
 
 class MainApp extends StatefulWidget {
