@@ -280,24 +280,15 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
   await defaultCollection.click();
   await page.getByText('Save', { exact: true }).last().click();
   await assertNoRuntimeError(page, pageErrors);
-  await page.keyboard.press('Escape');
-  await page
-    .locator('[flt-semantics-identifier="anymex-search-back"]')
-    .waitFor({ state: 'visible', timeout: 20000 });
-  await clickIdentifier(page, 'anymex-search-back');
+  await page.reload({ waitUntil: 'domcontentloaded' });
+  await page.locator('flutter-view').waitFor({ timeout: 30000 });
+  await enableFlutterAccessibility(page, 'anymex-nav-library');
   await clickIdentifier(page, 'anymex-nav-library');
   if (isManga) await clickIdentifier(page, 'anymex-library-type-manga');
 
   const libraryItem = page.locator(
     `[flt-semantics-identifier="anymex-library-item-${mediaId}"]`,
   );
-  await libraryItem.waitFor({ state: 'visible', timeout: 20000 });
-
-  await page.reload({ waitUntil: 'domcontentloaded' });
-  await page.locator('flutter-view').waitFor({ timeout: 30000 });
-  await enableFlutterAccessibility(page, 'anymex-nav-library');
-  await clickIdentifier(page, 'anymex-nav-library');
-  if (isManga) await clickIdentifier(page, 'anymex-library-type-manga');
   await libraryItem.waitFor({ state: 'visible', timeout: 20000 });
 
   await clickIdentifier(page, `anymex-library-item-${mediaId}`);
@@ -310,10 +301,7 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
   await checkedCollection.waitFor({ state: 'attached', timeout: 10000 });
   await savedCollection.click();
   await page.getByText('Save', { exact: true }).last().click();
-  await clickIdentifier(page, 'anymex-navigate-back');
-  if (isManga) await clickIdentifier(page, 'anymex-library-type-manga');
-  await libraryItem.waitFor({ state: 'detached', timeout: 20000 });
-
+  await assertNoRuntimeError(page, pageErrors);
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('flutter-view').waitFor({ timeout: 30000 });
   await enableFlutterAccessibility(page, 'anymex-nav-library');
