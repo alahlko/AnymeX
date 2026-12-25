@@ -321,24 +321,43 @@ class LibraryController extends GetxController {
     if (type.value == typ) return;
 
     _isSwitchingCategory = true;
+    _logWebLibrarySmoke(
+      'category-enter controller=$hashCode switching=$_isSwitchingCategory',
+    );
     try {
       type.value = typ;
+      _logWebLibrarySmoke(
+        'category-type-set controller=$hashCode current=${type.value.name}',
+      );
 
       final isLegacy = Get.isRegistered<Settings>()
           ? Get.find<Settings>().useLegacyNavbar
           : false;
+      _logWebLibrarySmoke(
+        'category-navbar-read controller=$hashCode legacy=$isLegacy',
+      );
       final savedListIndex =
           DynamicKeys.libraryLastListIndex.get<int>(type.value.name, 0);
       selectedListIndex.value =
           (!isLegacy && savedListIndex == -1) ? 0 : savedListIndex;
+      _logWebLibrarySmoke(
+        'category-list-index controller=$hashCode '
+        'listIndex=${selectedListIndex.value}',
+      );
       gridCount.value =
           DynamicKeys.libraryGridSize.get<int>(type.value.name, 0);
+      _logWebLibrarySmoke(
+        'category-grid-read controller=$hashCode grid=${gridCount.value}',
+      );
 
       if (searchQuery.isNotEmpty) {
         searchController.clear();
         searchQuery.value = '';
       }
       _loadSortPrefs();
+      _logWebLibrarySmoke(
+        'category-sort-read controller=$hashCode sort=${currentSort.value}',
+      );
     } catch (error, stackTrace) {
       _logWebLibrarySmoke(
         'category-preferences-error controller=$hashCode '
@@ -356,7 +375,14 @@ class LibraryController extends GetxController {
       isAscending.value = false;
     }
     _isSwitchingCategory = false;
+    _logWebLibrarySmoke(
+      'category-switching-reset controller=$hashCode '
+      'switching=$_isSwitchingCategory',
+    );
     rawItems.clear();
+    _logWebLibrarySmoke(
+      'category-items-cleared controller=$hashCode',
+    );
     isLoading.value = true;
 
     _logWebLibrarySmoke(
