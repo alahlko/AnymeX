@@ -279,11 +279,11 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
   await defaultCollection.waitFor({ state: 'visible', timeout: 20000 });
   await defaultCollection.click();
   await page.getByText('Save', { exact: true }).last().click();
-  await page
-    .locator('[flt-semantics-identifier="anymex-navigate-back"]')
-    .waitFor({ state: 'visible', timeout: 20000 });
   await assertNoRuntimeError(page, pageErrors);
-  await clickIdentifier(page, 'anymex-navigate-back');
+  await page.keyboard.press('Escape');
+  await page
+    .locator('[flt-semantics-identifier="anymex-search-back"]')
+    .waitFor({ state: 'visible', timeout: 20000 });
   await clickIdentifier(page, 'anymex-search-back');
   await clickIdentifier(page, 'anymex-nav-library');
   if (isManga) await clickIdentifier(page, 'anymex-library-type-manga');
