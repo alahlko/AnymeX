@@ -18,6 +18,7 @@ import 'package:anymex/screens/settings/sub_settings/settings_shortcuts.dart';
 import 'package:anymex/screens/settings/sub_settings/settings_storage_manager.dart';
 import 'package:anymex/screens/settings/sub_settings/settings_theme.dart';
 import 'package:anymex/screens/settings/sub_settings/settings_ui.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:iconsax/iconsax.dart';
@@ -1637,7 +1638,10 @@ abstract final class SettingsRegistry {
           icon: Icons.cookie_outlined,
           searchTags: ['cloudflare', 'sessions', 'cache', 'wipe'],
         ),
-        if (!Platform.isLinux && !Platform.isMacOS && !Platform.isWindows) ...[
+        if (!kIsWeb &&
+            !Platform.isLinux &&
+            !Platform.isMacOS &&
+            !Platform.isWindows) ...[
           SettingItem(
             title: 'Refresh Rate',
             category: 'Network & Performance',
