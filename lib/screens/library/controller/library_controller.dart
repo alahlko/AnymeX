@@ -13,18 +13,6 @@ import 'package:anymex/widgets/non_widgets/snackbar.dart';
 import 'package:anymex_extension_runtime_bridge/Models/Source.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'web_library_smoke_trace_stub.dart'
-    if (dart.library.js_interop) 'web_library_smoke_trace_web.dart'
-    as web_library_smoke_trace;
-
-const bool _webLibrarySmokeDiagnostics =
-    bool.fromEnvironment('ANYMEX_WEB_LIBRARY_SMOKE_DIAGNOSTICS');
-
-void _logWebLibrarySmoke(String message) {
-  if (_webLibrarySmokeDiagnostics) {
-    web_library_smoke_trace.emitWebLibrarySmokeTrace(message);
-  }
-}
 
 enum SortType {
   title,
@@ -107,22 +95,9 @@ class LibraryController extends GetxController {
     _customListsSubscription?.cancel();
     final requestedType = type.value;
     final generation = ++_customListsSubscriptionGeneration;
-    _logWebLibrarySmoke(
-      'lists-subscribe controller=$hashCode type=${requestedType.name} '
-      'generation=$generation',
-    );
     _customListsSubscription = offlineStorage
         .watchCustomLists(requestedType)
         .listen((lists) {
-      final membershipCount = lists.fold<int>(
-        0,
-        (count, list) => count + (list.mediaIds?.length ?? 0),
-      );
-      _logWebLibrarySmoke(
-        'lists requested=${requestedType.name} current=${type.value.name} '
-        'generation=$generation active=$_customListsSubscriptionGeneration '
-        'lists=${lists.length} memberships=$membershipCount',
-      );
       if (generation != _customListsSubscriptionGeneration ||
           requestedType != type.value) {
         return;
@@ -171,10 +146,6 @@ class LibraryController extends GetxController {
         _updateSourceStream();
       }
     }, onError: (Object error, StackTrace stackTrace) {
-      _logWebLibrarySmoke(
-        'lists-error requested=${requestedType.name} '
-        'current=${type.value.name} generation=$generation error=$error',
-      );
       Logger.e('Error loading custom lists: $error');
       customLists.clear();
       customListNames.clear();
@@ -188,10 +159,6 @@ class LibraryController extends GetxController {
     final requestedType = type.value;
     final requestedListIndex = selectedListIndex.value;
     final generation = ++_sourceStreamGeneration;
-    _logWebLibrarySmoke(
-      'source-start type=${requestedType.name} listIndex=$requestedListIndex '
-      'generation=$generation names=${customListNames.length}',
-    );
     isLoading.value = true;
     rawItems.value = [];
 
@@ -213,12 +180,6 @@ class LibraryController extends GetxController {
     }
 
     _streamSubscription = stream.listen((items) {
-      _logWebLibrarySmoke(
-        'source-items requested=${requestedType.name} '
-        'current=${type.value.name} listIndex=$requestedListIndex '
-        'currentListIndex=${selectedListIndex.value} generation=$generation '
-        'active=$_sourceStreamGeneration items=${items.length}',
-      );
       if (generation != _sourceStreamGeneration ||
           requestedType != type.value ||
           requestedListIndex != selectedListIndex.value) {
@@ -234,10 +195,6 @@ class LibraryController extends GetxController {
       }
       isLoading.value = false;
     }, onError: (e) {
-      _logWebLibrarySmoke(
-        'source-error type=${requestedType.name} listIndex=$requestedListIndex '
-        'generation=$generation error=$e',
-      );
       if (generation != _sourceStreamGeneration) return;
       isLoading.value = false;
     });
@@ -314,55 +271,28 @@ class LibraryController extends GetxController {
   }
 
   void switchCategory(ItemType typ) {
-    _logWebLibrarySmoke(
-      'category-switch controller=$hashCode current=${type.value.name} '
-      'requested=${typ.name}',
-    );
     if (type.value == typ) return;
 
     _isSwitchingCategory = true;
-    _logWebLibrarySmoke(
-      'category-enter controller=$hashCode switching=$_isSwitchingCategory',
-    );
     try {
       type.value = typ;
-      _logWebLibrarySmoke(
-        'category-type-set controller=$hashCode current=${type.value.name}',
-      );
 
       final isLegacy = Get.isRegistered<Settings>()
           ? Get.find<Settings>().useLegacyNavbar
           : false;
-      _logWebLibrarySmoke(
-        'category-navbar-read controller=$hashCode legacy=$isLegacy',
-      );
       final savedListIndex =
           DynamicKeys.libraryLastListIndex.get<int>(type.value.name, 0);
       selectedListIndex.value =
           (!isLegacy && savedListIndex == -1) ? 0 : savedListIndex;
-      _logWebLibrarySmoke(
-        'category-list-index controller=$hashCode '
-        'listIndex=${selectedListIndex.value}',
-      );
       gridCount.value =
           DynamicKeys.libraryGridSize.get<int>(type.value.name, 0);
-      _logWebLibrarySmoke(
-        'category-grid-read controller=$hashCode grid=${gridCount.value}',
-      );
 
       if (searchQuery.isNotEmpty) {
         searchController.clear();
         searchQuery.value = '';
       }
       _loadSortPrefs();
-      _logWebLibrarySmoke(
-        'category-sort-read controller=$hashCode sort=${currentSort.value}',
-      );
     } catch (error, stackTrace) {
-      _logWebLibrarySmoke(
-        'category-preferences-error controller=$hashCode '
-        'type=${typ.name} error=${error.runtimeType}:$error',
-      );
       Logger.e(
         'Failed to load library preferences for ${typ.name}',
         error: error,
@@ -375,21 +305,11 @@ class LibraryController extends GetxController {
       isAscending.value = false;
     }
     _isSwitchingCategory = false;
-    _logWebLibrarySmoke(
-      'category-switching-reset controller=$hashCode '
-      'switching=$_isSwitchingCategory',
-    );
     _setupCustomListsSubscription();
     try {
       isLoading.value = true;
-      _logWebLibrarySmoke('category-loading-set controller=$hashCode');
       rawItems.clear();
-      _logWebLibrarySmoke('category-items-cleared controller=$hashCode');
     } catch (error, stackTrace) {
-      _logWebLibrarySmoke(
-        'category-ui-reset-error controller=$hashCode '
-        'error=${error.runtimeType}:$error',
-      );
       Logger.e(
         'Failed to reset library items for ${typ.name}',
         error: error,
@@ -397,11 +317,6 @@ class LibraryController extends GetxController {
         loggerName: 'LIBRARY',
       );
     }
-
-    _logWebLibrarySmoke(
-      'category-switched controller=$hashCode current=${type.value.name} '
-      'listIndex=${selectedListIndex.value}',
-    );
 
     Future.microtask(savePreferences);
   }
