@@ -379,11 +379,11 @@ class LibraryController extends GetxController {
       'category-switching-reset controller=$hashCode '
       'switching=$_isSwitchingCategory',
     );
+    isLoading.value = true;
     rawItems.clear();
     _logWebLibrarySmoke(
       'category-items-cleared controller=$hashCode',
     );
-    isLoading.value = true;
 
     _logWebLibrarySmoke(
       'category-switched controller=$hashCode current=${type.value.name} '
