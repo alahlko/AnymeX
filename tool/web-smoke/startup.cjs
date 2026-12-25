@@ -551,7 +551,9 @@ async function verifyMobileNovelTabPreference(smoke) {
     page,
     'anymex-settings-search-result-interface_layout_styling_ui_components',
   );
-  await clickIdentifier(page, 'anymex-reorder-navigation-tabs');
+  await page
+    .locator('[flt-semantics-identifier="anymex-reorder-navigation-tabs"]')
+    .press('Enter', { timeout: 10000 });
   await clickIdentifier(page, 'anymex-show-nav-tab-novel');
   await page.getByText('Save', { exact: true }).last().click();
 
