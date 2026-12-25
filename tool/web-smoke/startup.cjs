@@ -451,7 +451,7 @@ async function verifyNovelGuestJourney(smoke) {
     state: 'visible',
     timeout: 20000,
   });
-  await page.getByText('Read', { exact: true }).last().click({ timeout: 10000 });
+  await clickIdentifier(page, 'anymex-details-content-tab');
   const unavailableMessage = page.locator(
     '[flt-semantics-identifier="anymex-web-source-unavailable"]',
   );
@@ -465,7 +465,7 @@ async function verifyNovelGuestJourney(smoke) {
     '[flt-semantics-identifier="anymex-extension-availability"]',
   ).waitFor({ state: 'visible', timeout: 20000 });
   await clickIdentifier(page, 'anymex-navigate-back');
-  await page.getByText('Info', { exact: true }).last().click({ timeout: 10000 });
+  await clickIdentifier(page, 'anymex-details-overview-tab');
   await assertNoRuntimeError(page, pageErrors);
 
   await clickIdentifier(page, 'anymex-collection-action');

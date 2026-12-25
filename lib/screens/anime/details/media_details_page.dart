@@ -768,6 +768,7 @@ class _MediaDetailsPageState extends State<MediaDetailsPage>
             selectedIcon: isAnime ? Iconsax.play5 : Icons.menu_book_rounded,
             unselectedIcon: isAnime ? Iconsax.play : Icons.menu_book_outlined,
             label: isAnime ? context.l10n.watch : context.l10n.read,
+            semanticsIdentifier: 'anymex-details-content-tab',
             onTap: (index) => _onTabSelected(index),
           );
         case 'comments':
@@ -783,6 +784,7 @@ class _MediaDetailsPageState extends State<MediaDetailsPage>
             selectedIcon: Iconsax.info_circle5,
             unselectedIcon: Iconsax.info_circle,
             label: context.l10n.info,
+            semanticsIdentifier: 'anymex-details-overview-tab',
             onTap: (index) => _onTabSelected(index),
           );
       }
