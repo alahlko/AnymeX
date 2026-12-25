@@ -278,6 +278,9 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
   );
   await defaultCollection.waitFor({ state: 'visible', timeout: 20000 });
   await defaultCollection.click();
+  await defaultCollection
+    .locator('[aria-checked="true"]')
+    .waitFor({ state: 'attached', timeout: 10000 });
   await page.getByText('Save', { exact: true }).last().click();
   await assertNoRuntimeError(page, pageErrors);
   await page.reload({ waitUntil: 'domcontentloaded' });
@@ -289,7 +292,22 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
   const libraryItem = page.locator(
     `[flt-semantics-identifier="anymex-library-item-${mediaId}"]`,
   );
-  await libraryItem.waitFor({ state: 'visible', timeout: 20000 });
+  try {
+    await libraryItem.waitFor({ state: 'visible', timeout: 20000 });
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      pageText: document.body.innerText.slice(0, 2400),
+      identifiers: Array.from(
+        document.querySelectorAll('[flt-semantics-identifier]'),
+      )
+        .map((element) => element.getAttribute('flt-semantics-identifier'))
+        .slice(-100),
+    })).catch(() => ({ pageText: '', identifiers: [] }));
+    throw new Error(
+      `${label}: saved ${itemType} did not appear in Library: ${JSON.stringify(state)}`,
+      { cause: error },
+    );
+  }
 
   await clickIdentifier(page, `anymex-library-item-${mediaId}`);
   await clickIdentifier(page, 'anymex-collection-action');
