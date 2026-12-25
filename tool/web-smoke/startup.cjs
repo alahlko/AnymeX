@@ -96,15 +96,33 @@ async function finishGuestOnboarding(smoke) {
         timeout: 10000,
       });
     }
-    await clickIdentifier(page, 'anymex-onboarding-next');
-    await page.waitForTimeout(360);
+    const nextButton = page.locator(
+      '[flt-semantics-identifier="anymex-onboarding-next"]',
+    ).first();
+    const buttonLabel = (await nextButton.innerText()).trim();
+    assert.equal(
+      /get started/i.test(buttonLabel),
+      step === 3,
+      `${smoke.label}: unexpected onboarding button on step ${step + 1}: ${buttonLabel}`,
+    );
+    await nextButton.click({ timeout: 10000 });
+    await page.waitForTimeout(450);
     await assertNoRuntimeError(page, pageErrors);
   }
 
-  await page.waitForFunction(() => {
-    const raw = localStorage.getItem('flutter.isFirstTime');
-    return raw != null && JSON.parse(raw).val === false;
-  }, null, { timeout: 20000 });
+  try {
+    await page.waitForFunction(() => {
+      const raw = localStorage.getItem('flutter.isFirstTime');
+      return raw != null && JSON.parse(raw).val === false;
+    }, null, { timeout: 20000 });
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      firstTime: localStorage.getItem('flutter.isFirstTime'),
+      storedKeys: Object.keys(localStorage).filter((key) => key.startsWith('flutter.')).slice(0, 20),
+      visibleText: document.body.innerText.slice(0, 1600),
+    }));
+    throw new Error(`${smoke.label}: onboarding did not persist completion: ${JSON.stringify(state)}`, { cause: error });
+  }
 }
 
 async function verifyProfileJourney(smoke) {
