@@ -51,12 +51,34 @@ async function fulfillAniListFixture(route) {
   const requestUrl = new URL(route.request().url());
   if (requestUrl.origin !== ANILIST_ORIGIN) return false;
 
+  const requestHeaders = route.request().headers();
+  const origin = requestHeaders.origin;
+  const corsHeaders = {
+    'access-control-allow-origin': origin,
+    vary: 'Origin',
+  };
+
+  if (route.request().method() === 'OPTIONS') {
+    await route.fulfill({
+      status: 204,
+      headers: {
+        ...corsHeaders,
+        'access-control-allow-methods': 'POST, OPTIONS',
+        'access-control-allow-headers':
+          requestHeaders['access-control-request-headers'] || 'content-type',
+        'access-control-max-age': '86400',
+      },
+    });
+    return true;
+  }
+
   const body = route.request().postDataJSON() || {};
   if (typeof body.variables?.search === 'string') {
     const itemType = /type:\s*MANGA/i.test(body.query || '') ? 'manga' : 'anime';
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
+      headers: corsHeaders,
       body: JSON.stringify({
         data: {
           Page: { media: [fixtureMedia(itemType)] },
@@ -70,6 +92,7 @@ async function fulfillAniListFixture(route) {
   await route.fulfill({
     status: 200,
     contentType: 'application/json',
+    headers: corsHeaders,
     body: JSON.stringify({
       data: {
         Media: fixtureMedia(itemType),
