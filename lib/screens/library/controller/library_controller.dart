@@ -11,6 +11,7 @@ import 'package:anymex/utils/extension_utils.dart';
 import 'package:anymex/utils/logger.dart';
 import 'package:anymex/widgets/non_widgets/snackbar.dart';
 import 'package:anymex_extension_runtime_bridge/Models/Source.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -106,6 +107,11 @@ class LibraryController extends GetxController {
                 list.mediaTypeIndex,
               ))
           .toList();
+      if (kIsWeb) {
+        print(
+          '[browser-library] collections type=${type.value.name} sizes=${filteredLists.map((list) => list.mediaIds?.length ?? 0).join(",")}',
+        );
+      }
       customLists.value = filteredLists;
       customListNames.value =
           filteredLists.map((list) => list.listName ?? '').toList();
@@ -168,6 +174,11 @@ class LibraryController extends GetxController {
     }
 
     _streamSubscription = stream.listen((items) {
+      if (kIsWeb) {
+        print(
+          '[browser-library] items type=${type.value.name} list=${selectedListIndex.value} count=${items.length}',
+        );
+      }
       if (selectedListIndex.value == -1) {
         final filtered = items
             .where((e) => e.hasRequiredHistoryMedia(type.value))
