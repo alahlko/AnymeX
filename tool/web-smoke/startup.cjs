@@ -308,24 +308,58 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
   try {
     await libraryItem.waitFor({ state: 'visible', timeout: 20000 });
   } catch (error) {
-    const state = await page.evaluate(() => ({
-      pageText: document.body.innerText.slice(0, 2400),
-      identifiers: Array.from(
-        document.querySelectorAll('[flt-semantics-identifier]'),
-      )
-        .map((element) => element.getAttribute('flt-semantics-identifier'))
-        .slice(-100),
-      libraryTypes: Array.from(
-        document.querySelectorAll(
-          '[flt-semantics-identifier^="anymex-library-type-"]',
-        ),
-      ).map((element) => ({
-        id: element.getAttribute('flt-semantics-identifier'),
-        ariaSelected: element.getAttribute('aria-selected'),
-        ariaPressed: element.getAttribute('aria-pressed'),
-        outerHTML: element.outerHTML.slice(0, 500),
-      })),
-    })).catch(() => ({ pageText: '', identifiers: [] }));
+    const state = await page.evaluate(async () => {
+      const databases = await indexedDB.databases();
+      const browserDatabases = await Promise.all(databases.map(async (info) => {
+        if (!info.name) return { name: info.name, stores: [] };
+        const database = await new Promise((resolve, reject) => {
+          const request = indexedDB.open(info.name);
+          request.onsuccess = () => resolve(request.result);
+          request.onerror = () => reject(request.error);
+        });
+        try {
+          const stores = await Promise.all(
+            Array.from(database.objectStoreNames).map(async (storeName) => {
+              const records = await new Promise((resolve, reject) => {
+                const request = database
+                  .transaction(storeName, 'readonly')
+                  .objectStore(storeName)
+                  .getAll();
+                request.onsuccess = () => resolve(request.result);
+                request.onerror = () => reject(request.error);
+              });
+              return { storeName, records };
+            }),
+          );
+          return { name: info.name, stores };
+        } finally {
+          database.close();
+        }
+      }));
+      return {
+        pageText: document.body.innerText.slice(0, 2400),
+        identifiers: Array.from(
+          document.querySelectorAll('[flt-semantics-identifier]'),
+        )
+          .map((element) => element.getAttribute('flt-semantics-identifier'))
+          .slice(-100),
+        libraryTypes: Array.from(
+          document.querySelectorAll(
+            '[flt-semantics-identifier^="anymex-library-type-"]',
+          ),
+        ).map((element) => ({
+          id: element.getAttribute('flt-semantics-identifier'),
+          ariaSelected: element.getAttribute('aria-selected'),
+          ariaPressed: element.getAttribute('aria-pressed'),
+          outerHTML: element.outerHTML.slice(0, 500),
+        })),
+        browserDatabases,
+      };
+    }).catch((diagnosticError) => ({
+      pageText: '',
+      identifiers: [],
+      diagnosticError: diagnosticError.message,
+    }));
     throw new Error(
       `${label}: saved ${itemType} did not appear in Library: ${JSON.stringify(state)}`,
       { cause: error },
