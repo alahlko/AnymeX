@@ -43,7 +43,22 @@ async function clickIdentifier(page, identifier) {
   const target = page.locator(
     `[flt-semantics-identifier="${identifier}"]`,
   ).first();
-  await target.waitFor({ state: 'visible', timeout: 20000 });
+  try {
+    await target.waitFor({ state: 'visible', timeout: 20000 });
+  } catch (error) {
+    const state = await page.evaluate(() => ({
+      pageText: document.body.innerText.slice(0, 2400),
+      identifiers: Array.from(
+        document.querySelectorAll('[flt-semantics-identifier]'),
+      )
+        .map((element) => element.getAttribute('flt-semantics-identifier'))
+        .slice(-100),
+    })).catch(() => ({ pageText: '', identifiers: [] }));
+    throw new Error(
+      `Flutter control ${identifier} did not appear: ${JSON.stringify(state)}`,
+      { cause: error },
+    );
+  }
   await target.click({ timeout: 10000 });
 }
 
