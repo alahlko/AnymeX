@@ -1010,6 +1010,7 @@ class _FilterScreenState extends State<FilterScreen> {
           onTap: onTap,
           label: context.l10n.navNovel,
           subWidget: subWidget,
+          semanticsIdentifier: 'anymex-nav-novel',
         );
       case 'Extensions':
         return NavItem(

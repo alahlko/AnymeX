@@ -1,6 +1,6 @@
-import 'package:anymex/l10n/l10n_extension.dart';
 import 'dart:io';
 
+import 'package:anymex/l10n/l10n_extension.dart';
 import 'package:anymex/controllers/service_handler/service_handler.dart';
 import 'package:anymex/controllers/settings/settings.dart';
 import 'package:anymex/screens/settings/sub_settings/card_customizer_page.dart';
@@ -15,6 +15,7 @@ import 'package:anymex/widgets/anymex_widgets/anymex_tile.dart';
 import 'package:anymex/widgets/common/anymex_scaffold.dart';
 import 'package:anymex/widgets/helper/platform_builder.dart';
 import 'package:anymex/widgets/non_widgets/snackbar.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_iconly/flutter_iconly.dart';
 import 'package:get/get.dart';
@@ -224,7 +225,8 @@ class _SettingsUiState extends State<SettingsUi> {
                               settings.enableAnimation = val;
                             },
                           ),
-                          if (Platform.isAndroid || Platform.isIOS)
+                          if (!kIsWeb &&
+                              (Platform.isAndroid || Platform.isIOS))
                             AnymeXTile.toggle(
                               icon: Icons.fullscreen_rounded,
                               title: context.l10n.immersiveMode,
@@ -306,6 +308,14 @@ class _SettingsUiState extends State<SettingsUi> {
     final isSimkl = serviceType == ServicesType.simkl;
     final isOffline = serviceType == ServicesType.offline;
     final isLegacy = settings.useLegacyNavbar;
+    String tabLabel(String tab) {
+      if (tab == 'Novel') return context.l10n.navNovel;
+      if (!isSimkl) return tab;
+      if (tab == 'Anime') return 'Movies';
+      if (tab == 'Manga') return 'Series';
+      return tab;
+    }
+
     final allPossibleTabs = isOffline
         ? [
             'Home',
@@ -461,13 +471,7 @@ class _SettingsUiState extends State<SettingsUi> {
                                     ),
                                     const SizedBox(width: 10),
                                     AnymeXText(
-                                      isSimkl
-                                          ? (tab == 'Anime'
-                                              ? 'Movies'
-                                              : (tab == 'Manga'
-                                                  ? 'Series'
-                                                  : tab))
-                                          : tab,
+                                      tabLabel(tab),
                                       variant: TextVariant.semiBold,
                                     ),
                                   ],
@@ -560,29 +564,30 @@ class _SettingsUiState extends State<SettingsUi> {
                                     ),
                                     const SizedBox(width: 10),
                                     AnymeXText(
-                                      isSimkl
-                                          ? (tab == 'Anime'
-                                              ? 'Movies'
-                                              : (tab == 'Manga'
-                                                  ? 'Series'
-                                                  : tab))
-                                          : tab,
+                                      tabLabel(tab),
                                       variant: TextVariant.semiBold,
                                       color: theme.colorScheme.onSurface
                                           .withOpacity(0.6),
                                     ),
                                   ],
                                 ),
-                                trailing: IconButton(
-                                  icon: const Icon(Icons.visibility_rounded,
-                                      size: 20),
-                                  color: theme.colorScheme.primary,
-                                  onPressed: () {
-                                    setDialogState(() {
-                                      hiddenTabs.remove(tab);
-                                      visibleTabs.add(tab);
-                                    });
-                                  },
+                                trailing: Semantics(
+                                  identifier:
+                                      'anymex-show-nav-tab-${tab.toLowerCase()}',
+                                  button: true,
+                                  child: IconButton(
+                                    icon: const Icon(
+                                      Icons.visibility_rounded,
+                                      size: 20,
+                                    ),
+                                    color: theme.colorScheme.primary,
+                                    onPressed: () {
+                                      setDialogState(() {
+                                        hiddenTabs.remove(tab);
+                                        visibleTabs.add(tab);
+                                      });
+                                    },
+                                  ),
                                 ),
                               ),
                             );

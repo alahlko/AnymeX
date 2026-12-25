@@ -291,7 +291,10 @@ class _OnboardingScreenState extends State<OnboardingScreen>
         'Home',
         if (hasAnime && service.supportsAnime) 'Anime',
         if (_trackManga && service.supportsManga) 'Manga',
-        if (_trackNovels && service.supportsManga && !hasAnime) 'Novel',
+        if (_trackNovels &&
+            service.supportsNovel &&
+            (kIsWeb || (service.supportsManga && !hasAnime)))
+          'Novel',
         'Library',
         'Stats',
       ];

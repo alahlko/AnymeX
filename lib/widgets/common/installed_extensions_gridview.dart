@@ -2,12 +2,14 @@ import 'package:anymex/controllers/source/source_controller.dart';
 import 'package:anymex/screens/search/source_search_page.dart';
 import 'package:anymex/utils/function.dart';
 import 'package:anymex/utils/theme_extensions.dart';
+import 'package:anymex/widgets/common/no_source.dart';
 import 'package:anymex/widgets/common/search_bar.dart';
 import 'package:anymex/widgets/anymex_widgets/anymex_image.dart';
 import 'package:anymex/widgets/anymex_widgets/anymex_text.dart';
 import 'package:anymex/widgets/helper/tv_wrapper.dart';
 import 'package:anymex_extension_runtime_bridge/Models/Source.dart';
 import 'package:anymex_extension_runtime_bridge/anymex_extension_runtime_bridge.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:anymex/l10n/l10n_extension.dart';
@@ -65,6 +67,15 @@ class _InstalledExtensionsGridViewState
     }).toList();
 
     final title = widget.itemType.name.capitalizeFirst ?? '';
+
+    if (kIsWeb &&
+        widget.itemType == ItemType.novel &&
+        widget.sources.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(horizontal: 16),
+        child: NoSourceSelectedWidget(),
+      );
+    }
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(16.0, 8.0, 16.0, 40.0),

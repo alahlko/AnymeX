@@ -1437,6 +1437,7 @@ averageScore
       large
     }
     type
+    format
     averageScore
     ${isManga ? 'chapters' : 'episodes'}
   ''';

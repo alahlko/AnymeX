@@ -1670,6 +1670,8 @@ class Media {
                 ? rawNative
                 : parsedRomaji)
             : parsedEnglish;
+    final isNovel = json['type'] == 'MANGA' &&
+        (json['format']?.toString() ?? '').toUpperCase() == 'NOVEL';
 
     return Media(
       id: (isMal ? json['idMal']?.toString() : json['id'].toString()) ?? '',
@@ -1686,9 +1688,12 @@ class Media {
       cover: json['bannerImage'],
       rating: ((json['averageScore'] ?? 0) / 10).toStringAsFixed(1),
       type: json['type'] ?? (isManga ? 'MANGA' : 'ANIME'),
-      mediaType: (json['type'] == 'MANGA' || isManga)
-          ? ItemType.manga
-          : ItemType.anime,
+      format: json['format']?.toString() ?? '?',
+      mediaType: isNovel
+          ? ItemType.novel
+          : (json['type'] == 'MANGA' || isManga)
+              ? ItemType.manga
+              : ItemType.anime,
       userStatus: json['mediaListEntry']?['status'],
       serviceType: ServicesType.anilist,
       characterRole: role,

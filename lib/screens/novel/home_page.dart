@@ -89,12 +89,17 @@ class _NovelHomePageState extends State<NovelHomePage> {
               actions: [
                 if (Get.find<ServiceHandler>().serviceType.value !=
                     ServicesType.offline)
-                  HeaderActionButton(
-                    icon: IconlyLight.search,
-                    onTap: () => navigate(() => const SearchPage(
-                          searchTerm: '',
-                          type: ItemType.novel,
-                        )),
+                  Semantics(
+                    identifier: 'anymex-novel-search',
+                    button: true,
+                    label: context.l10n.search,
+                    child: HeaderActionButton(
+                      icon: IconlyLight.search,
+                      onTap: () => navigate(() => const SearchPage(
+                            searchTerm: '',
+                            type: ItemType.novel,
+                          )),
+                    ),
                   ),
               ],
             ),

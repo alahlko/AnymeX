@@ -3,10 +3,15 @@
 const ANILIST_ORIGIN = 'https://graphql.anilist.co';
 
 function fixtureMedia(itemType) {
-  const isManga = itemType === 'manga';
-  const title = isManga ? 'AnymeX Smoke Manga' : 'AnymeX Smoke Anime';
+  const isNovel = itemType === 'novel';
+  const isManga = isNovel || itemType === 'manga';
+  const title = isNovel
+    ? 'AnymeX Smoke Novel'
+    : isManga
+      ? 'AnymeX Smoke Manga'
+      : 'AnymeX Smoke Anime';
   return {
-    id: isManga ? 900002 : 900001,
+    id: isNovel ? 900003 : isManga ? 900002 : 900001,
     idMal: null,
     title: {
       userPreferred: title,
@@ -26,7 +31,7 @@ function fixtureMedia(itemType) {
     seasonYear: 2025,
     duration: 24,
     status: 'FINISHED',
-    format: isManga ? 'MANGA' : 'TV',
+    format: isNovel ? 'NOVEL' : isManga ? 'MANGA' : 'TV',
     popularity: 1000,
     countryOfOrigin: 'JP',
     source: 'ORIGINAL',
@@ -75,12 +80,17 @@ async function fulfillAniListFixture(route) {
   const body = route.request().postDataJSON() || {};
   if (typeof body.variables?.search === 'string') {
     const requestedType = String(body.variables?.type || '').toUpperCase();
+    const requestedFormats = Array.isArray(body.variables?.format_in)
+      ? body.variables.format_in.map((format) => String(format).toUpperCase())
+      : [];
     const queryType = body.query?.match(/\btype\s*:\s*(ANIME|MANGA)\b/i)?.[1]?.toUpperCase();
-    const itemType = requestedType === 'MANGA' || queryType === 'MANGA'
-      ? 'manga'
-      : 'anime';
+    const itemType = requestedFormats.includes('NOVEL')
+      ? 'novel'
+      : requestedType === 'MANGA' || queryType === 'MANGA'
+        ? 'manga'
+        : 'anime';
     console.log(
-      `[web-smoke] AniList search fixture requested=${requestedType || 'inline'} query=${queryType || 'unknown'} response=${itemType}`,
+      `[web-smoke] AniList search fixture requested=${requestedType || 'inline'} query=${queryType || 'unknown'} formats=${requestedFormats.join(',') || 'none'} response=${itemType}`,
     );
     await route.fulfill({
       status: 200,
@@ -95,7 +105,11 @@ async function fulfillAniListFixture(route) {
     return true;
   }
 
-  const itemType = Number(body.variables?.id) === 900002 ? 'manga' : 'anime';
+  const itemType = Number(body.variables?.id) === 900003
+    ? 'novel'
+    : Number(body.variables?.id) === 900002
+      ? 'manga'
+      : 'anime';
   await route.fulfill({
     status: 200,
     contentType: 'application/json',
