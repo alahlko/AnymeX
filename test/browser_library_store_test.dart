@@ -1,8 +1,10 @@
 import 'package:anymex/controllers/service_handler/service_handler.dart';
 import 'package:anymex/database/browser_library_store.dart';
+import 'package:anymex/database/browser_library_store_factory.dart';
 import 'package:anymex/database/isar_models/custom_list_data.dart';
 import 'package:anymex/database/isar_models/offline_media.dart';
 import 'package:anymex_extension_runtime_bridge/Models/Source.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sembast/sembast_memory.dart';
 
@@ -176,6 +178,63 @@ void main() {
     expect(listData.listData.single.name, 'Saved manga');
     expect(library.single.mediaId, item.mediaId);
   });
+
+  test(
+    'restores manga collection streams after reopening IndexedDB',
+    () async {
+      final factory = browserLibraryDatabaseFactory();
+      final databaseName =
+          'anymex_library_reopen_${DateTime.now().microsecondsSinceEpoch}';
+      final firstOpen = await BrowserLibraryStore.open(
+        factory: factory,
+        databaseName: databaseName,
+      );
+      var firstOpenClosed = false;
+      try {
+        final item = OfflineMedia(
+          mediaId: '900002',
+          name: 'Saved manga',
+          english: 'Saved manga',
+          type: 'MANGA',
+          mediaTypeIndex: ItemType.manga.index,
+          serviceIndex: ServicesType.anilist.index,
+        );
+        await firstOpen.saveMemberships(
+          item,
+          type: ItemType.manga,
+          serviceType: ServicesType.anilist,
+          mediaId: item.mediaId!,
+          selectedByName: const {'Default': true},
+          expectedRevision: 0,
+        );
+        await firstOpen.close();
+        firstOpenClosed = true;
+
+        final reopened = await BrowserLibraryStore.open(
+          factory: factory,
+          databaseName: databaseName,
+        );
+        try {
+          final collections =
+              await reopened.watchCustomLists(ItemType.manga).first;
+          final listData = await reopened
+              .watchCustomListData('Default', ItemType.manga)
+              .first;
+          final library = await reopened.watchMedia(ItemType.manga).first;
+
+          expect(collections.single.mediaIds, hasLength(1));
+          expect(listData.listData.single.name, 'Saved manga');
+          expect(library.single.mediaId, item.mediaId);
+        } finally {
+          await reopened.close();
+        }
+      } finally {
+        if (!firstOpenClosed) await firstOpen.close();
+        await factory.deleteDatabase(databaseName);
+      }
+    },
+    skip: !kIsWeb,
+  );
 
   test(
     'stale revision aborts before adding memberships or media rows',

@@ -106,13 +106,7 @@ async function createSmokePage(browser, label, viewport) {
   const pageErrors = [];
   const sameOriginFailures = [];
   const aniListEvents = [];
-  const browserDiagnostics = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
-  page.on('console', (message) => {
-    if (message.text().includes('[browser-library]')) {
-      browserDiagnostics.push(message.text());
-    }
-  });
   page.on('request', (request) => {
     if (new URL(request.url()).origin !== 'https://graphql.anilist.co') return;
     let variables;
@@ -162,7 +156,6 @@ async function createSmokePage(browser, label, viewport) {
     pageErrors,
     sameOriginFailures,
     aniListEvents,
-    browserDiagnostics,
     label,
   };
 }
@@ -251,7 +244,7 @@ async function verifyProfileJourney(smoke) {
 }
 
 async function verifyBrowserCollectionsJourney(smoke, itemType) {
-  const { page, pageErrors, aniListEvents, browserDiagnostics, label } = smoke;
+  const { page, pageErrors, aniListEvents, label } = smoke;
   const isManga = itemType === 'manga';
   const title = isManga ? 'AnymeX Smoke Manga' : 'AnymeX Smoke Anime';
   const mediaId = isManga ? '900002' : '900001';
@@ -322,7 +315,7 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
   try {
     await libraryItem.waitFor({ state: 'visible', timeout: 20000 });
   } catch (error) {
-    const state = await page.evaluate(async (browserDiagnostics) => {
+    const state = await page.evaluate(async () => {
       const databases = await indexedDB.databases();
       const browserDatabases = await Promise.all(databases.map(async (info) => {
         if (!info.name) return { name: info.name, stores: [] };
@@ -367,10 +360,9 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
           ariaPressed: element.getAttribute('aria-pressed'),
           outerHTML: element.outerHTML.slice(0, 500),
         })),
-        browserDiagnostics,
         browserDatabases,
       };
-    }, browserDiagnostics).catch((diagnosticError) => ({
+    }).catch((diagnosticError) => ({
       pageText: '',
       identifiers: [],
       diagnosticError: diagnosticError.message,

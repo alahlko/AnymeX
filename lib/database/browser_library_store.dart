@@ -40,10 +40,13 @@ class BrowserLibraryStore {
 
   BrowserLibraryStore._(this._database);
 
-  static Future<BrowserLibraryStore> open({DatabaseFactory? factory}) async {
+  static Future<BrowserLibraryStore> open({
+    DatabaseFactory? factory,
+    String databaseName = _databaseName,
+  }) async {
     final database = await (factory ?? browserLibraryDatabaseFactory())
         .openDatabase(
-          _databaseName,
+          databaseName,
           version: 1,
           onVersionChanged: (database, oldVersion, newVersion) async {
             if (oldVersion != 0) return;
