@@ -513,10 +513,9 @@ async function verifyNovelGuestJourney(smoke) {
     timeout: 20000,
   });
   await clickIdentifier(page, 'anymex-library-history');
-  await page.getByText('No history found.', { exact: true }).waitFor({
-    state: 'visible',
-    timeout: 20000,
-  });
+  await page.locator(
+    '[flt-semantics-identifier="anymex-history-empty"]',
+  ).waitFor({ state: 'visible', timeout: 20000 });
   await assertNoRuntimeError(page, pageErrors);
   console.log('tablet: Novel search, Read fallback, extensions, collection persistence, and empty history passed');
 }

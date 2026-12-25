@@ -251,13 +251,16 @@ class _AnymeXHistoryPageState extends State<AnymeXHistoryPage> {
                             color: theme.colorScheme.onSurface.withOpacity(0.2),
                           ),
                           const SizedBox(height: 16),
-                          AnymeXText(
-                            query.isNotEmpty
-                                ? 'No search results'
-                                : context.l10n.noHistoryFound,
-                            size: 16,
-                            variant: TextVariant.semiBold,
-                            color: theme.colorScheme.onSurface.withOpacity(0.4),
+                          Semantics(
+                            identifier: 'anymex-history-empty',
+                            child: AnymeXText(
+                              query.isNotEmpty
+                                  ? 'No search results'
+                                  : context.l10n.noHistoryFound,
+                              size: 16,
+                              variant: TextVariant.semiBold,
+                              color: theme.colorScheme.onSurface.withOpacity(0.4),
+                            ),
                           ),
                         ],
                       ),
