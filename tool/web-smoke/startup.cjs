@@ -532,7 +532,15 @@ async function verifyMobileNovelTabPreference(smoke) {
   await page.locator(
     '[flt-semantics-identifier="anymex-settings-page"]',
   ).waitFor({ state: 'visible', timeout: 20000 });
-  await page.getByText('Interface & Layout', { exact: true }).click();
+  const interfaceLayout = page
+    .getByText('Interface & Layout', { exact: true })
+    .first();
+  for (let attempt = 0; attempt < 12; attempt += 1) {
+    if (await interfaceLayout.isVisible()) break;
+    await page.mouse.wheel(0, 640);
+    await page.waitForTimeout(150);
+  }
+  await interfaceLayout.click({ timeout: 10000 });
   await page.getByText('Reorder Navigation Tabs', { exact: true }).last().click();
   await clickIdentifier(page, 'anymex-show-nav-tab-novel');
   await page.getByText('Save', { exact: true }).last().click();
