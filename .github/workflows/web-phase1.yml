@@ -1,0 +1,65 @@
+name: Flutter Web Phase 1
+
+on:
+  pull_request:
+  push:
+    branches:
+      - web-phase1
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-phase-1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  web-release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.0
+          channel: stable
+          cache: true
+
+      - name: Create fixture-only environment file
+        run: |
+          cat > .env <<'EOF'
+          AL_CLIENT_ID=0
+          AL_CLIENT_SECRET=0
+          SIMKL_CLIENT_ID=0
+          SIMKL_CLIENT_SECRET=0
+          MAL_CLIENT_ID=0
+          MAL_CLIENT_SECRET=0
+          CALLBACK_SCHEME=anymex://callback
+          COMMENTS_BASE_URL=https://example.invalid/functions/v1
+          EOF
+
+      - name: Resolve locked dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Build release JavaScript
+        run: flutter build web --release --no-pub --no-wasm-dry-run
+
+      - name: Record build metadata
+        if: success()
+        run: |
+          {
+            printf 'app_revision=%s\n' "$GITHUB_SHA"
+            printf 'flutter_version=%s\n' "$(flutter --version --machine | jq -r '.frameworkVersion')"
+            printf 'dart_version=%s\n' "$(dart --version 2>&1)"
+          } > build/web/build-info.txt
+
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: anymex-web-${{ github.sha }}
+          path: build/web/
+          if-no-files-found: error
+          retention-days: 7
