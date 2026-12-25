@@ -536,9 +536,11 @@ async function verifyMobileNovelTabPreference(smoke) {
     .getByText('Interface & Layout', { exact: true })
     .first();
   await page.mouse.move(195, 600);
-  for (let attempt = 0; attempt < 12; attempt += 1) {
+  await page.mouse.wheel(0, -20000);
+  await page.waitForTimeout(200);
+  for (let attempt = 0; attempt < 24; attempt += 1) {
     if (await interfaceLayout.isVisible()) break;
-    await page.mouse.wheel(0, 640);
+    await page.mouse.wheel(0, 320);
     await page.waitForTimeout(150);
   }
   if (!(await interfaceLayout.isVisible())) {
