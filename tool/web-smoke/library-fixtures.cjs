@@ -75,9 +75,13 @@ async function fulfillAniListFixture(route) {
   const body = route.request().postDataJSON() || {};
   if (typeof body.variables?.search === 'string') {
     const requestedType = String(body.variables?.type || '').toUpperCase();
-    const itemType = requestedType === 'MANGA' || /type:\s*MANGA/i.test(body.query || '')
+    const queryType = body.query?.match(/\btype\s*:\s*(ANIME|MANGA)\b/i)?.[1]?.toUpperCase();
+    const itemType = requestedType === 'MANGA' || queryType === 'MANGA'
       ? 'manga'
       : 'anime';
+    console.log(
+      `[web-smoke] AniList search fixture requested=${requestedType || 'inline'} query=${queryType || 'unknown'} response=${itemType}`,
+    );
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
