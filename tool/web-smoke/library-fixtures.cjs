@@ -74,7 +74,10 @@ async function fulfillAniListFixture(route) {
 
   const body = route.request().postDataJSON() || {};
   if (typeof body.variables?.search === 'string') {
-    const itemType = /type:\s*MANGA/i.test(body.query || '') ? 'manga' : 'anime';
+    const requestedType = String(body.variables?.type || '').toUpperCase();
+    const itemType = requestedType === 'MANGA' || /type:\s*MANGA/i.test(body.query || '')
+      ? 'manga'
+      : 'anime';
     await route.fulfill({
       status: 200,
       contentType: 'application/json',
