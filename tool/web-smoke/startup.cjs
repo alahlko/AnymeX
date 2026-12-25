@@ -80,7 +80,40 @@ async function createSmokePage(browser, label, viewport) {
   const page = await context.newPage();
   const pageErrors = [];
   const sameOriginFailures = [];
+  const aniListEvents = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('request', (request) => {
+    if (new URL(request.url()).origin !== 'https://graphql.anilist.co') return;
+    let variables;
+    try {
+      variables = request.postDataJSON()?.variables;
+    } catch {
+      variables = undefined;
+    }
+    aniListEvents.push({
+      event: 'request',
+      method: request.method(),
+      url: request.url(),
+      variables,
+    });
+  });
+  page.on('response', (response) => {
+    if (new URL(response.url()).origin !== 'https://graphql.anilist.co') return;
+    aniListEvents.push({
+      event: 'response',
+      status: response.status(),
+      url: response.url(),
+    });
+  });
+  page.on('requestfailed', (request) => {
+    if (new URL(request.url()).origin !== 'https://graphql.anilist.co') return;
+    aniListEvents.push({
+      event: 'requestfailed',
+      method: request.method(),
+      url: request.url(),
+      error: request.failure()?.errorText,
+    });
+  });
   page.on('response', (response) => {
     if (new URL(response.url()).origin === baseOrigin && response.status() >= 400) {
       sameOriginFailures.push(`${response.status()} ${response.url()}`);
@@ -92,7 +125,7 @@ async function createSmokePage(browser, label, viewport) {
   await enableFlutterAccessibility(page);
   await assertNoRuntimeError(page, pageErrors);
 
-  return { context, page, pageErrors, sameOriginFailures, label };
+  return { context, page, pageErrors, sameOriginFailures, aniListEvents, label };
 }
 
 async function finishGuestOnboarding(smoke) {
@@ -179,7 +212,7 @@ async function verifyProfileJourney(smoke) {
 }
 
 async function verifyBrowserCollectionsJourney(smoke, itemType) {
-  const { page, pageErrors, label } = smoke;
+  const { page, pageErrors, aniListEvents, label } = smoke;
   const isManga = itemType === 'manga';
   const title = isManga ? 'AnymeX Smoke Manga' : 'AnymeX Smoke Anime';
   const mediaId = isManga ? '900002' : '900001';
@@ -192,9 +225,26 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
 
   const search = page.getByRole('textbox').first();
   await search.waitFor({ state: 'visible', timeout: 20000 });
+  const requestStart = aniListEvents.length;
   await search.fill(title);
   await search.press('Enter');
-  await clickIdentifier(page, `anymex-search-result-${mediaId}`);
+  const searchResult = page.locator(
+    `[flt-semantics-identifier="anymex-search-result-${mediaId}"]`,
+  ).first();
+  try {
+    await searchResult.waitFor({ state: 'visible', timeout: 20000 });
+  } catch (error) {
+    const pageText = await page.locator('body').innerText().catch(() => '');
+    throw new Error(
+      `${label}: AniList fixture result did not render: ${JSON.stringify({
+        title,
+        pageText: pageText.slice(0, 2400),
+        requests: aniListEvents.slice(requestStart),
+      })}`,
+      { cause: error },
+    );
+  }
+  await searchResult.click({ timeout: 10000 });
   await clickIdentifier(page, 'anymex-collection-action');
 
   const defaultCollection = page.locator(
