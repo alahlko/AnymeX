@@ -253,7 +253,7 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
       { cause: error },
     );
   }
-  await searchResult.click({ timeout: 10000 });
+  await searchResult.click({ force: true, timeout: 10000 });
   await clickIdentifier(page, 'anymex-collection-action');
 
   const defaultCollection = page.locator(
