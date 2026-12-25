@@ -226,8 +226,9 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
   const search = page.getByRole('textbox').first();
   await search.waitFor({ state: 'visible', timeout: 20000 });
   const requestStart = aniListEvents.length;
-  await search.fill(title);
-  await search.press('Enter');
+  await search.click();
+  await page.keyboard.type(title);
+  await page.keyboard.press('Enter');
   const searchResult = page.locator(
     `[flt-semantics-identifier="anymex-search-result-${mediaId}"]`,
   ).first();
