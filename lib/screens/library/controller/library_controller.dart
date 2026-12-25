@@ -1,6 +1,5 @@
 import 'package:anymex/l10n/l10n_extension.dart';
 import 'dart:async';
-import 'dart:developer' as developer;
 import 'package:anymex/controllers/service_handler/service_handler.dart';
 import 'package:anymex/controllers/offline/offline_storage_controller.dart';
 import 'package:anymex/controllers/settings/settings.dart';
@@ -14,13 +13,16 @@ import 'package:anymex/widgets/non_widgets/snackbar.dart';
 import 'package:anymex_extension_runtime_bridge/Models/Source.dart';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'web_library_smoke_trace_stub.dart'
+    if (dart.library.js_interop) 'web_library_smoke_trace_web.dart'
+    as web_library_smoke_trace;
 
 const bool _webLibrarySmokeDiagnostics =
     bool.fromEnvironment('ANYMEX_WEB_LIBRARY_SMOKE_DIAGNOSTICS');
 
 void _logWebLibrarySmoke(String message) {
   if (_webLibrarySmokeDiagnostics) {
-    developer.log(message, name: 'ANYMEX_WEB_LIBRARY');
+    web_library_smoke_trace.emitWebLibrarySmokeTrace(message);
   }
 }
 
