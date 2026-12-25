@@ -178,7 +178,7 @@ async function finishGuestOnboarding(smoke, { includeNovel = false } = {}) {
       });
     }
     if (step === 2 && includeNovel) {
-      await page.getByText('Novel', { exact: true }).click({ timeout: 10000 });
+      await clickIdentifier(page, 'anymex-onboarding-media-novels');
     }
     const nextButton = page.locator(
       '[flt-semantics-identifier="anymex-onboarding-next"]',

@@ -11,6 +11,7 @@ class AnymeXTileBuilder<T> extends StatelessWidget {
   final T? selectedItem;
   final List<T>? selectedItems;
   final bool Function(T)? isSelected;
+  final String? Function(T)? getSemanticsIdentifier;
   final String Function(T) getTitle;
   final String Function(T)? getSubtitle;
   final Widget Function(T)? getSubtitleWidget;
@@ -44,6 +45,7 @@ class AnymeXTileBuilder<T> extends StatelessWidget {
     this.selectedItem,
     this.selectedItems,
     this.isSelected,
+    this.getSemanticsIdentifier,
     required this.getTitle,
     this.getSubtitle,
     this.getSubtitleWidget,
@@ -151,7 +153,7 @@ class AnymeXTileBuilder<T> extends StatelessWidget {
         );
         final enabled = isEnabled?.call(item) ?? true;
 
-        return MouseRegion(
+        final selectionTile = MouseRegion(
           cursor: enabled ? SystemMouseCursors.click : SystemMouseCursors.basic,
           child: GestureDetector(
             behavior: HitTestBehavior.opaque,
@@ -289,6 +291,13 @@ class AnymeXTileBuilder<T> extends StatelessWidget {
                 ),
               ),
             );
+        final semanticsIdentifier = getSemanticsIdentifier?.call(item);
+        if (semanticsIdentifier == null) return selectionTile;
+        return Semantics(
+          identifier: semanticsIdentifier,
+          button: enabled,
+          child: selectionTile,
+        );
       }
 
       if (lazy) {

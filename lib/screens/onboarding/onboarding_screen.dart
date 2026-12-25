@@ -867,6 +867,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             items: mediaChoices,
             isRadio: false,
             isSelection: true,
+            getSemanticsIdentifier: (item) =>
+                'anymex-onboarding-media-${item.id}',
             selectedBackgroundColor: colors.primary,
             selectedForegroundColor: colors.onPrimary,
             isSelected: (item) => item.selected,
