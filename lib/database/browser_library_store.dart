@@ -117,11 +117,12 @@ class BrowserLibraryStore {
     });
   }
 
-  Stream<List<CustomList>> watchCustomLists(ItemType type) {
-    return _collections
-        .record(type.name)
-        .onSnapshot(_database)
-        .map((snapshot) => _snapshotFromValue(type, snapshot?.value).lists);
+  Stream<List<CustomList>> watchCustomLists(ItemType type) async* {
+    final record = _collections.record(type.name);
+    yield (await readCollections(type)).lists;
+    await for (final _ in record.onSnapshot(_database)) {
+      yield (await readCollections(type)).lists;
+    }
   }
 
   Stream<List<CustomList>> watchAllCustomLists() {
@@ -138,43 +139,61 @@ class BrowserLibraryStore {
     });
   }
 
-  Stream<CustomListData> watchCustomListData(String listName, ItemType type) {
-    return _collections.record(type.name).onSnapshot(_database).asyncMap((
-      snapshot,
-    ) async {
-      final lists = _snapshotFromValue(type, snapshot?.value).lists;
-      final matches = lists.where((item) => item.listName == listName);
-      final list = matches.isEmpty ? null : matches.first;
-      if (list == null) {
-        return CustomListData(listName: listName, listData: const []);
-      }
-      final media = await readMediaByKeys(list.mediaIds ?? const []);
-      final resolvedKeys = media
-          .map(
-            (item) => mediaRecordKey(
-              itemType: ItemType.values[item.mediaTypeIndex ?? 0],
-              serviceType: ServicesType.values[item.serviceIndex ?? 0],
-              mediaId: item.mediaId ?? '',
-            ),
-          )
-          .toSet();
-      return CustomListData(
-        listName: listName,
-        listData: media,
-        unresolvedMediaKeys: (list.mediaIds ?? const [])
-            .where((key) => !resolvedKeys.contains(key))
-            .toList(growable: false),
-      );
-    });
+  Stream<CustomListData> watchCustomListData(
+    String listName,
+    ItemType type,
+  ) async* {
+    final record = _collections.record(type.name);
+    yield await _readCustomListData(listName, type);
+    await for (final _ in record.onSnapshot(_database)) {
+      yield await _readCustomListData(listName, type);
+    }
   }
 
-  Stream<List<OfflineMedia>> watchMedia(ItemType type) {
-    return _collections.record(type.name).onSnapshot(_database).asyncMap((snapshot) async {
-      final keys = _snapshotFromValue(type, snapshot?.value).lists
-          .expand((list) => list.mediaIds ?? const <String>[])
-          .toSet();
-      return readMediaByKeys(keys);
-    });
+  Stream<List<OfflineMedia>> watchMedia(ItemType type) async* {
+    final record = _collections.record(type.name);
+    yield await _readMediaForType(type);
+    await for (final _ in record.onSnapshot(_database)) {
+      yield await _readMediaForType(type);
+    }
+  }
+
+  Future<CustomListData> _readCustomListData(
+    String listName,
+    ItemType type,
+  ) async {
+    final snapshot = await readCollections(type);
+    final matches = snapshot.lists.where((item) => item.listName == listName);
+    final list = matches.isEmpty ? null : matches.first;
+    if (list == null) {
+      return CustomListData(listName: listName, listData: const []);
+    }
+    final keys = list.mediaIds ?? const <String>[];
+    final media = await readMediaByKeys(keys);
+    final resolvedKeys = media
+        .map(
+          (item) => mediaRecordKey(
+            itemType: ItemType.values[item.mediaTypeIndex ?? 0],
+            serviceType: ServicesType.values[item.serviceIndex ?? 0],
+            mediaId: item.mediaId ?? '',
+          ),
+        )
+        .toSet();
+    return CustomListData(
+      listName: listName,
+      listData: media,
+      unresolvedMediaKeys: keys
+          .where((key) => !resolvedKeys.contains(key))
+          .toList(growable: false),
+    );
+  }
+
+  Future<List<OfflineMedia>> _readMediaForType(ItemType type) async {
+    final snapshot = await readCollections(type);
+    final keys = snapshot.lists
+        .expand((list) => list.mediaIds ?? const <String>[])
+        .toSet();
+    return readMediaByKeys(keys);
   }
 
   Future<List<OfflineMedia>> readLibraryMedia({ItemType? type}) async {

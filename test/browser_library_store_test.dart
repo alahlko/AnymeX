@@ -143,6 +143,40 @@ void main() {
     expect(await store.readLibraryMedia(type: ItemType.anime), isEmpty);
   });
 
+  test('streams current collections and media when subscribed', () async {
+    final item = OfflineMedia(
+      mediaId: '900002',
+      name: 'Saved manga',
+      english: 'Saved manga',
+      type: 'MANGA',
+      mediaTypeIndex: ItemType.manga.index,
+      serviceIndex: ServicesType.anilist.index,
+    );
+    final key = BrowserLibraryStore.mediaRecordKey(
+      itemType: ItemType.manga,
+      serviceType: ServicesType.anilist,
+      mediaId: item.mediaId!,
+    );
+    await store.saveMemberships(
+      item,
+      type: ItemType.manga,
+      serviceType: ServicesType.anilist,
+      mediaId: item.mediaId!,
+      selectedByName: const {'Default': true},
+      expectedRevision: 0,
+    );
+
+    final collections = await store.watchCustomLists(ItemType.manga).first;
+    final listData = await store
+        .watchCustomListData('Default', ItemType.manga)
+        .first;
+    final library = await store.watchMedia(ItemType.manga).first;
+
+    expect(collections.single.mediaIds, [key]);
+    expect(listData.listData.single.name, 'Saved manga');
+    expect(library.single.mediaId, item.mediaId);
+  });
+
   test(
     'stale revision aborts before adding memberships or media rows',
     () async {
