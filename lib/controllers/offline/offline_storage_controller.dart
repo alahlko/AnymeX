@@ -14,6 +14,7 @@ import 'package:anymex/models/Media/media.dart';
 import 'package:anymex/services/local_library/local_library_paths.dart';
 import 'package:anymex/utils/logger.dart';
 import 'package:anymex_extension_runtime_bridge/Models/Source.dart';
+import 'package:flutter/foundation.dart';
 import 'package:anymex/controllers/stats/stats_tracker.dart';
 import 'package:get/get.dart';
 import 'package:isar_community/isar.dart';
@@ -71,6 +72,7 @@ class OfflineStorageController extends GetxController {
   void onInit() {
     super.onInit();
     _loadHiddenCustomLists();
+    if (kIsWeb) return;
     _cleanupDuplicateOfflineMedias();
     _ensureDefaultListsExist();
     _watchCustomListsReactive();

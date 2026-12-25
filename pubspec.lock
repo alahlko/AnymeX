@@ -61,9 +61,9 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: main
-      resolved-ref: "619343ce51c6071a4ab19191501be7e3cb850d01"
-      url: "https://github.com/RyanYuuki/AnymeXExtensionRuntimeBridge.git"
+      ref: web-phase1
+      resolved-ref: "34960a11eabe9a85c675cc8ba70d605a6b651558"
+      url: "https://github.com/alahlko/AnymeXExtensionRuntimeBridge.git"
     source: git
     version: "1.6.1"
   anymex_unrar:

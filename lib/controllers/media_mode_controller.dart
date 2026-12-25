@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'package:flutter/foundation.dart';
 import 'package:anymex_extension_runtime_bridge/anymex_extension_runtime_bridge.dart';
 import 'package:get/get.dart';
 import 'package:anymex/controllers/offline/offline_storage_controller.dart';
@@ -22,6 +23,7 @@ class MediaModeController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    if (kIsWeb) return;
     final storage = Get.find<OfflineStorageController>();
 
     animeHistory.value = storage

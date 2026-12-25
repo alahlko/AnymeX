@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import 'package:anymex/controllers/discord/discord_rpc.dart';
@@ -260,18 +261,22 @@ class Settings extends GetxController {
 
     bridgeMode.value = PluginKeys.bridgeMode.get<String>(_defaultBridgeMode);
     _updateBridgeDispatcher();
-    Logger.setFileLoggingEnabled(writeLogToFile.value,
-        customPath: customLogDirectory.value);
+    Logger.setFileLoggingEnabled(
+      kIsWeb ? false : writeLogToFile.value,
+      customPath: customLogDirectory.value,
+    );
 
-    isTv().then((e) {
-      isTV.value = e;
-    });
-    PlayerShaders.createMpvConfigFolder();
-    PlayerShaders.getMpvPath().then((e) {
-      mpvPath.value = e;
-    });
+    if (!kIsWeb) {
+      isTv().then((e) {
+        isTV.value = e;
+      });
+      PlayerShaders.createMpvConfigFolder();
+      PlayerShaders.getMpvPath().then((e) {
+        mpvPath.value = e;
+      });
+    }
 
-    if (Platform.isAndroid) {
+    if (!kIsWeb && Platform.isAndroid) {
       _initDisplayModes();
     }
 
@@ -334,7 +339,7 @@ class Settings extends GetxController {
                 m.height != 0)
             .toList();
 
-        if (Platform.isAndroid && validModes.isNotEmpty) {
+        if (!kIsWeb && Platform.isAndroid && validModes.isNotEmpty) {
           validModes.sort((a, b) => b.refreshRate.compareTo(a.refreshRate));
           preferredDisplayMode.value = validModes.first;
           await FlutterDisplayMode.setHighRefreshRate();
@@ -350,7 +355,7 @@ class Settings extends GetxController {
   }
 
   Future<void> applyDisplayRefreshMode() async {
-    if (!Platform.isAndroid) return;
+    if (kIsWeb || !Platform.isAndroid) return;
     try {
       final savedStr = General.preferredDisplayMode.get<String?>();
       if (savedStr != null) {
@@ -406,6 +411,7 @@ class Settings extends GetxController {
   }
 
   void checkForUpdates(BuildContext context, {bool manualCheck = false}) {
+    if (kIsWeb) return;
     UpdateManager().checkForUpdates(
       context,
       RxBool(true),

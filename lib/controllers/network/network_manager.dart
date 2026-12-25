@@ -16,6 +16,8 @@ import 'anilist_interceptor.dart';
 import 'cookie_manager.dart';
 import 'dns_manager.dart';
 import 'log_interceptor.dart';
+import 'browser_http_client_stub.dart'
+    if (dart.library.js_interop) 'browser_http_client_web.dart' as browser_http;
 
 class DelegatingHttpClient extends http.BaseClient {
   final NetworkManager _manager;
@@ -46,11 +48,14 @@ class NetworkManager extends GetxController {
 
   late RhttpClient _client;
   late RhttpCompatibleClient _compatibleClient;
+  http.Client? _browserClient;
   late final http.Client _delegatingClient = DelegatingHttpClient(this);
 
   RhttpClient get client => _client;
 
-  http.Client get compatibleClient => _delegatingClient;
+  http.Client get compatibleClient => kIsWeb
+      ? (_browserClient ??= browser_http.createBrowserHttpClient())
+      : _delegatingClient;
   RhttpCompatibleClient get rawCompatibleClient => _compatibleClient;
 
   String get userAgent {
@@ -79,12 +84,17 @@ class NetworkManager extends GetxController {
 
   @override
   void onInit() {
-    _initClient();
-    _captureWebViewUserAgent();
+    if (kIsWeb) {
+      _browserClient = browser_http.createBrowserHttpClient();
+    } else {
+      _initClient();
+      _captureWebViewUserAgent();
+    }
     super.onInit();
   }
 
   Future<void> _captureWebViewUserAgent() async {
+    if (kIsWeb) return;
     if (NetworkKeys.fetchedUserAgent.get<String>('').isNotEmpty) return;
     try {
       final ua = await WebViewController().getUserAgent();
@@ -107,6 +117,11 @@ class NetworkManager extends GetxController {
   final cookieManager = CookieManager();
 
   void reinitialize() {
+    if (kIsWeb) {
+      _browserClient?.close();
+      _browserClient = browser_http.createBrowserHttpClient();
+      return;
+    }
     try {
       _compatibleClient.close();
       _client.dispose();
@@ -119,6 +134,7 @@ class NetworkManager extends GetxController {
   }
 
   Future<void> syncBridgeDns() async {
+    if (kIsWeb) return;
     try {
       if (!Platform.isAndroid &&
           !Platform.isIOS &&
@@ -221,6 +237,7 @@ class NetworkManager extends GetxController {
   }
 
   static String _buildUserAgent() {
+    if (kIsWeb) return 'AnymeX (Web)';
     final platform = Platform.operatingSystem;
     final os = Platform.operatingSystemVersion.split(' ').first;
     final arch = Platform.version.split(' ').first;
@@ -229,8 +246,12 @@ class NetworkManager extends GetxController {
 
   @override
   void onClose() {
-    _compatibleClient.close();
-    _client.dispose();
+    if (kIsWeb) {
+      _browserClient?.close();
+    } else {
+      _compatibleClient.close();
+      _client.dispose();
+    }
     super.onClose();
   }
 }

@@ -87,6 +87,7 @@ import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:get/get.dart';
@@ -189,21 +190,27 @@ void main(List<String> args) async {
   runZonedGuarded(() async {
     WidgetsFlutterBinding.ensureInitialized();
 
-    await safeCall(() => ExternalFontLoader.loadAllFonts(),
-        errorMessage: 'Failed to load external fonts');
+    if (!kIsWeb) {
+      await safeCall(() => ExternalFontLoader.loadAllFonts(),
+          errorMessage: 'Failed to load external fonts');
+    }
 
     await Logger.init();
 
-    await safeCall(() => Rhttp.init(),
-        errorMessage: 'Failed to initialize Rhttp');
+    if (!kIsWeb) {
+      await safeCall(() => Rhttp.init(),
+          errorMessage: 'Failed to initialize Rhttp');
+    }
 
-    await safeCall(() => ShaderRegistry.load(),
-        errorMessage: 'Failed to load upscale shaders');
+    if (!kIsWeb) {
+      await safeCall(() => ShaderRegistry.load(),
+          errorMessage: 'Failed to load upscale shaders');
+    }
 
     await safeCall(() => dotenv.load(fileName: '.env'),
         errorMessage: 'Failed to load .env file');
 
-    if (!Platform.isLinux) {
+    if (!kIsWeb && !Platform.isLinux) {
       await safeCall(
           () => Firebase.initializeApp(
                 options: DefaultFirebaseOptions.currentPlatform,
@@ -212,7 +219,7 @@ void main(List<String> args) async {
       FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
     }
 
-    if (Platform.isWindows || Platform.isLinux) {
+    if (!kIsWeb && (Platform.isWindows || Platform.isLinux)) {
       await safeCall(() {
         ExtensionManager.allSupportedSchemes.forEach(registerProtocolHandler);
         registerMediaFileAssociations();
@@ -224,13 +231,15 @@ void main(List<String> args) async {
     await safeCall(() => migrateNovelReaderKeys(),
         errorMessage: 'Failed to migrate novel reader settings');
 
-    HttpOverrides.global = MyHttpoverrides();
+    if (!kIsWeb) HttpOverrides.global = MyHttpoverrides();
 
-    await safeCall(() => AnilistBackgroundSync.init(),
-        errorMessage: 'Failed to initialize background sync');
+    if (!kIsWeb) {
+      await safeCall(() => AnilistBackgroundSync.init(),
+          errorMessage: 'Failed to initialize background sync');
+    }
 
     _initializeGetxController();
-    AutoBackupService.instance.init();
+    if (!kIsWeb) AutoBackupService.instance.init();
 
     await safeCall(() => initDeepLinkListener(args),
         errorMessage: 'Failed to initialize deep link listener');
@@ -242,10 +251,10 @@ void main(List<String> args) async {
         errorMessage: 'Failed to initialize MediaKit');
 
     await safeCall(() async {
-      if (!Platform.isAndroid && !Platform.isIOS) {
+      if (!kIsWeb && !Platform.isAndroid && !Platform.isIOS) {
         await windowManager.ensureInitialized();
         await AnymeXTitleBar.initialize();
-      } else {
+      } else if (!kIsWeb) {
         SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
         SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
             systemNavigationBarDividerColor: Colors.transparent,
@@ -324,6 +333,32 @@ void _initializeGetxController() {
       debugPrint('Failed to register $name: $e\n$stack');
       Logger.e('Failed to register $name: $e', stackTrace: stack);
     }
+  }
+
+  if (kIsWeb) {
+    register('ThemeController', () => Get.put(ThemeController(), permanent: true));
+    register('Settings', () => Get.put(Settings(), permanent: true));
+    register('LocaleController', () => Get.put(LocaleController(), permanent: true));
+    register('CacheController', () => Get.put(CacheController(), permanent: true));
+    register('OfflineStorageController', () => Get.put(OfflineStorageController(), permanent: true));
+    register('SectionRegistry', () => Get.put(SectionRegistry(), permanent: true));
+    register('AnilistAuth', () => Get.put(AnilistAuth(), permanent: true));
+    register('CommunityService', () => Get.put(CommunityService(), permanent: true));
+    register('AnilistData', () => Get.put(AnilistData(), permanent: true));
+    register('SimklService', () => Get.put(SimklService(), permanent: true));
+    register('TraktService', () => Get.put(TraktService(), permanent: true));
+    register('MalService', () => Get.put(MalService(), permanent: true));
+    register('MangaBakaService', () => Get.put(MangaBakaService(), permanent: true));
+    register('MangaUpdatesService', () => Get.put(MangaUpdatesService(), permanent: true));
+    register('KitsuService', () => Get.put(KitsuService(), permanent: true));
+    register('OfflineMediaService', () => Get.put(OfflineMediaService(), permanent: true));
+    register('SourceController', () => Get.put(SourceController(), permanent: true));
+    register('ServiceHandler', () => Get.put(ServiceHandler(), permanent: true));
+    register('MediaModeController', () => Get.put(MediaModeController(), permanent: true));
+    register('CommentumService', () => Get.put(CommentumService(), permanent: true));
+    register('CommentPreloader', () => Get.put(CommentPreloader(), permanent: true));
+    register('GreetingController', () => Get.put(GreetingController(), permanent: true));
+    return;
   }
 
   register('ThemeController', () => Get.put(ThemeController(), permanent: true));
@@ -450,19 +485,19 @@ class _MainAppState extends State<MainApp> {
         var customBg = Get.find<Settings>().liquidBackgroundPath;
         // The stored path may be stale (the file was deleted), so only
         // precache when the file actually exists.
-        if (customBg.isNotEmpty && !File(customBg).existsSync()) {
+        if (!kIsWeb && customBg.isNotEmpty && !File(customBg).existsSync()) {
           // The recorded background no longer exists on disk; stop
           // referencing it and fall back to the default image.
           Get.find<Settings>().liquidBackgroundPath = '';
           customBg = '';
         }
-        if (customBg.isNotEmpty) {
+        if (!kIsWeb && customBg.isNotEmpty) {
           precacheImage(FileImage(File(customBg)), context);
         }
       }
     });
 
-    if (!Platform.isLinux) {
+    if (!kIsWeb && !Platform.isLinux) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         safeCall(() => FcmService.init(),
             errorMessage: 'Failed to initialize FCM');

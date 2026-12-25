@@ -1,7 +1,17 @@
-import 'dart:io';
-
 import 'package:anymex/constants/contants.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+bool _isMobilePlatform(BuildContext context) {
+  if (kIsWeb) {
+    return MediaQuery.sizeOf(context).width <= maxMobileWidth;
+  }
+
+  return switch (defaultTargetPlatform) {
+    TargetPlatform.android || TargetPlatform.iOS => true,
+    _ => false,
+  };
+}
 
 double getResponsiveSize(context,
     {required double mobileSize,
@@ -9,7 +19,7 @@ double getResponsiveSize(context,
     bool isStrict = false}) {
   final currentWidth = MediaQuery.sizeOf(context).width;
   if (isStrict) {
-    if (Platform.isAndroid || Platform.isIOS) {
+    if (_isMobilePlatform(context)) {
       return mobileSize;
     } else {
       return desktopSize;
@@ -33,7 +43,7 @@ dynamic getResponsiveValueWithTablet(
   final currentWidth = MediaQuery.sizeOf(context).width;
   const double maxMobileWidth = 600;
   const double maxTabletWidth = 1024;
-  final bool isMobilePlatform = Platform.isAndroid || Platform.isIOS;
+  final bool isMobilePlatform = _isMobilePlatform(context);
 
   if (strictMode) {
     if (!isMobilePlatform) {
@@ -57,7 +67,7 @@ dynamic getResponsiveValue(context,
     required dynamic desktopValue,
     bool strictMode = false}) {
   final currentWidth = MediaQuery.sizeOf(context).width;
-  final isMobile = Platform.isAndroid || Platform.isIOS;
+  final isMobile = _isMobilePlatform(context);
   if (strictMode) {
     if (!isMobile) {
       return desktopValue;
@@ -75,7 +85,7 @@ dynamic getResponsiveValue(context,
 
 dynamic getPlatform(context, {bool strictMode = false}) {
   final currentWidth = MediaQuery.sizeOf(context).width;
-  final isMobile = Platform.isAndroid || Platform.isIOS;
+  final isMobile = _isMobilePlatform(context);
   if (strictMode) {
     if (!isMobile) {
       return true;
@@ -137,7 +147,7 @@ class PlatformBuilder extends StatelessWidget {
   Widget build(BuildContext context) {
     return LayoutBuilder(builder: (context, constraints) {
       final isDesktop = strictMode
-          ? (!Platform.isAndroid && !Platform.isIOS)
+          ? !_isMobilePlatform(context)
           : (constraints.maxWidth > maxMobileWidth);
 
       if (isDesktop) {
@@ -180,7 +190,7 @@ class PlatformBuilderWithTablet extends StatelessWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         if (strictMode) {
-          if (!Platform.isAndroid && !Platform.isIOS) {
+          if (!_isMobilePlatform(context)) {
             return desktopWidgetBuilder != null
                 ? desktopWidgetBuilder!(context)
                 : (desktopBuilder ?? const SizedBox.shrink());

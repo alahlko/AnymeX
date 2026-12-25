@@ -2,12 +2,14 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:flutter/foundation.dart';
 
 import 'package:anymex/database/isar_models/custom_list.dart';
 import 'package:anymex/database/isar_models/key_value.dart';
 import 'package:anymex/database/isar_models/offline_media.dart';
 import 'package:anymex/database/isar_models/daily_activity.dart';
 import 'package:anymex/database/isar_models/media_stats.dart';
+import 'package:anymex/database/kv_helper.dart';
 import 'package:anymex/services/crash_detector.dart';
 import 'package:anymex/utils/logger.dart';
 import 'package:anymex_extension_runtime_bridge/anymex_extension_runtime_bridge.dart'
@@ -42,6 +44,17 @@ class Database {
   }
 
   Future<void> init() async {
+    if (kIsWeb) {
+      await KvHelper.initializeBrowserStorage();
+      if (!Get.isRegistered<NetworkManager>()) {
+        Get.put(NetworkManager(), permanent: true);
+      }
+      if (!Get.isRegistered<ExtensionManager>()) {
+        Get.put(ExtensionManager(), permanent: true);
+      }
+      return;
+    }
+
     Directory? dir;
     try {
       final existingInstance = Isar.getInstance('AnymeX');
