@@ -326,6 +326,21 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
         outerHTML: element.outerHTML.slice(0, 500),
       })),
     })).catch(() => ({ pageText: '', identifiers: [] }));
+    if (isManga) {
+      try {
+        await clickIdentifier(page, 'anymex-library-type-anime');
+        await page.waitForFunction(() => {
+          const selected = document.querySelector(
+            '[flt-semantics-identifier="anymex-library-type-anime"]',
+          );
+          return selected?.getAttribute('aria-current') === 'true';
+        }, null, { timeout: 5000 });
+        await page.waitForTimeout(1000);
+        state.itemAppearsUnderAnime = await libraryItem.isVisible();
+      } catch (diagnosticError) {
+        state.animeCategoryProbeError = diagnosticError.message;
+      }
+    }
     throw new Error(
       `${label}: saved ${itemType} did not appear in Library: ${JSON.stringify(state)}`,
       { cause: error },
