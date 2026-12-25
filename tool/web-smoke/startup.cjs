@@ -254,7 +254,9 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
     title,
     `${label}: browser keyboard did not enter the full search query`,
   );
-  const searchResult = page.getByText(title, { exact: true }).last();
+  const searchResult = page.locator(
+    `[flt-semantics-identifier="anymex-search-result-${mediaId}"]`,
+  ).first();
   try {
     await searchResult.waitFor({ state: 'visible', timeout: 20000 });
   } catch (error) {
@@ -268,7 +270,7 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
       { cause: error },
     );
   }
-  await searchResult.click({ force: true, timeout: 10000 });
+  await searchResult.click({ timeout: 10000 });
   await clickIdentifier(page, 'anymex-collection-action');
 
   const defaultCollection = page.locator(

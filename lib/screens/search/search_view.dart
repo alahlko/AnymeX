@@ -1908,11 +1908,15 @@ class _SearchPageState extends State<SearchPage> with TickerProviderStateMixin {
                             index == 0,
                             index == results.length - 1,
                           )
-                        : GridAnimeCard(
-                            data: media,
-                            isManga: isManga,
-                            type: effectiveType,
-                            variant: CardVariant.search,
+                        : Semantics(
+                            identifier: 'anymex-search-result-${media.id}',
+                            button: true,
+                            child: GridAnimeCard(
+                              data: media,
+                              isManga: isManga,
+                              type: effectiveType,
+                              variant: CardVariant.search,
+                            ),
                           ),
                   ),
                 );
