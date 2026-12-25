@@ -13,9 +13,9 @@ extension GetMediaStatsCollection on Isar {
   IsarCollection<MediaStats> get mediaStats => this.collection();
 }
 
-const MediaStatsSchema = CollectionSchema(
+final MediaStatsSchema = CollectionSchema(
   name: r'MediaStats',
-  id: -3128341417543105708,
+  id: int.parse('-3128341417543105708'),
   properties: {
     r'cover': PropertySchema(
       id: 0,
@@ -70,7 +70,7 @@ const MediaStatsSchema = CollectionSchema(
   idName: r'id',
   indexes: {
     r'mediaId': IndexSchema(
-      id: -8001372983137409759,
+      id: int.parse('-8001372983137409759'),
       name: r'mediaId',
       unique: true,
       replace: true,

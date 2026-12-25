@@ -13,9 +13,9 @@ extension GetOfflineMediaCollection on Isar {
   IsarCollection<OfflineMedia> get offlineMedias => this.collection();
 }
 
-const OfflineMediaSchema = CollectionSchema(
+final OfflineMediaSchema = CollectionSchema(
   name: r'OfflineMedia',
-  id: -1071799766706376061,
+  id: int.parse('-1071799766706376061'),
   properties: {
     r'aired': PropertySchema(
       id: 0,
@@ -181,7 +181,7 @@ const OfflineMediaSchema = CollectionSchema(
   idName: r'id',
   indexes: {
     r'mediaId': IndexSchema(
-      id: -8001372983137409759,
+      id: int.parse('-8001372983137409759'),
       name: r'mediaId',
       unique: false,
       replace: false,
@@ -194,7 +194,7 @@ const OfflineMediaSchema = CollectionSchema(
       ],
     ),
     r'mediaTypeIndex_mediaId': IndexSchema(
-      id: 5474613011502500303,
+      id: int.parse('5474613011502500303'),
       name: r'mediaTypeIndex_mediaId',
       unique: false,
       replace: false,

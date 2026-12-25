@@ -13,9 +13,9 @@ extension GetCustomListCollection on Isar {
   IsarCollection<CustomList> get customLists => this.collection();
 }
 
-const CustomListSchema = CollectionSchema(
+final CustomListSchema = CollectionSchema(
   name: r'CustomList',
-  id: -8525547938508663416,
+  id: int.parse('-8525547938508663416'),
   properties: {
     r'listName': PropertySchema(
       id: 0,
@@ -40,7 +40,7 @@ const CustomListSchema = CollectionSchema(
   idName: r'id',
   indexes: {
     r'listName': IndexSchema(
-      id: -9160894145738258075,
+      id: int.parse('-9160894145738258075'),
       name: r'listName',
       unique: false,
       replace: false,

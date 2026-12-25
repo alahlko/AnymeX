@@ -13,9 +13,9 @@ extension GetDailyActivityCollection on Isar {
   IsarCollection<DailyActivity> get dailyActivitys => this.collection();
 }
 
-const DailyActivitySchema = CollectionSchema(
+final DailyActivitySchema = CollectionSchema(
   name: r'DailyActivity',
-  id: -9126954269818939179,
+  id: int.parse('-9126954269818939179'),
   properties: {
     r'activeMediaIds': PropertySchema(
       id: 0,
@@ -55,7 +55,7 @@ const DailyActivitySchema = CollectionSchema(
   idName: r'id',
   indexes: {
     r'date': IndexSchema(
-      id: -7552997827385218417,
+      id: int.parse('-7552997827385218417'),
       name: r'date',
       unique: true,
       replace: true,

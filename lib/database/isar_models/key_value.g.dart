@@ -13,9 +13,9 @@ extension GetKeyValueCollection on Isar {
   IsarCollection<KeyValue> get keyValues => this.collection();
 }
 
-const KeyValueSchema = CollectionSchema(
+final KeyValueSchema = CollectionSchema(
   name: r'KeyValue',
-  id: 351509419635681045,
+  id: int.parse('351509419635681045'),
   properties: {
     r'key': PropertySchema(
       id: 0,
@@ -35,7 +35,7 @@ const KeyValueSchema = CollectionSchema(
   idName: r'id',
   indexes: {
     r'key': IndexSchema(
-      id: -4906094122524121629,
+      id: int.parse('-4906094122524121629'),
       name: r'key',
       unique: true,
       replace: true,
