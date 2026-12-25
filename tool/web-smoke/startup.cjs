@@ -106,7 +106,13 @@ async function createSmokePage(browser, label, viewport) {
   const pageErrors = [];
   const sameOriginFailures = [];
   const aniListEvents = [];
+  const libraryEvents = [];
   page.on('pageerror', (error) => pageErrors.push(error.message));
+  page.on('console', (message) => {
+    if (message.text().includes('ANYMEX_WEB_LIBRARY')) {
+      libraryEvents.push(message.text());
+    }
+  });
   page.on('request', (request) => {
     if (new URL(request.url()).origin !== 'https://graphql.anilist.co') return;
     let variables;
@@ -156,6 +162,7 @@ async function createSmokePage(browser, label, viewport) {
     pageErrors,
     sameOriginFailures,
     aniListEvents,
+    libraryEvents,
     label,
   };
 }
@@ -244,7 +251,7 @@ async function verifyProfileJourney(smoke) {
 }
 
 async function verifyBrowserCollectionsJourney(smoke, itemType) {
-  const { page, pageErrors, aniListEvents, label } = smoke;
+  const { page, pageErrors, aniListEvents, libraryEvents, label } = smoke;
   const isManga = itemType === 'manga';
   const title = isManga ? 'AnymeX Smoke Manga' : 'AnymeX Smoke Anime';
   const mediaId = isManga ? '900002' : '900001';
@@ -361,6 +368,7 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
           outerHTML: element.outerHTML.slice(0, 500),
         })),
         browserDatabases,
+        libraryEvents,
       };
     }).catch((diagnosticError) => ({
       pageText: '',
