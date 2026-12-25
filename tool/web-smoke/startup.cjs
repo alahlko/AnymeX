@@ -368,13 +368,13 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
           outerHTML: element.outerHTML.slice(0, 500),
         })),
         browserDatabases,
-        libraryEvents,
       };
     }).catch((diagnosticError) => ({
       pageText: '',
       identifiers: [],
       diagnosticError: diagnosticError.message,
     }));
+    state.libraryEvents = libraryEvents;
     throw new Error(
       `${label}: saved ${itemType} did not appear in Library: ${JSON.stringify(state)}`,
       { cause: error },
