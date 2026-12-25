@@ -532,24 +532,12 @@ async function verifyMobileNovelTabPreference(smoke) {
   await page.locator(
     '[flt-semantics-identifier="anymex-settings-page"]',
   ).waitFor({ state: 'visible', timeout: 20000 });
-  const interfaceLayout = page
-    .getByText('Interface & Layout', { exact: true })
-    .first();
-  await page.mouse.move(195, 600);
-  await page.mouse.wheel(0, -20000);
-  await page.waitForTimeout(200);
-  for (let attempt = 0; attempt < 24; attempt += 1) {
-    if (await interfaceLayout.isVisible()) break;
-    await page.mouse.wheel(0, 320);
-    await page.waitForTimeout(150);
-  }
-  if (!(await interfaceLayout.isVisible())) {
-    const settingsText = await page.locator('body').innerText().catch(() => '');
-    throw new Error(
-      `Settings layout category did not become visible after scrolling: ${settingsText.slice(0, 1800)}`,
-    );
-  }
-  await interfaceLayout.click({ timeout: 10000 });
+  await clickIdentifier(page, 'anymex-header-search-toggle');
+  const settingsSearch = page.getByRole('textbox').first();
+  await settingsSearch.waitFor({ state: 'visible', timeout: 10000 });
+  await settingsSearch.click();
+  await page.keyboard.type('UI Components');
+  await page.getByText('UI Components', { exact: true }).last().click();
   await page.getByText('Reorder Navigation Tabs', { exact: true }).last().click();
   await clickIdentifier(page, 'anymex-show-nav-tab-novel');
   await page.getByText('Save', { exact: true }).last().click();

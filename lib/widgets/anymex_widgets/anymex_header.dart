@@ -362,12 +362,17 @@ class AnymeXHeaderState extends State<AnymeXHeader> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (widget.enableSearch)
-                      IconButton(
-                        onPressed: _toggleSearch,
-                        icon: Icon(
-                          IconlyLight.search,
-                          color: theme.colorScheme.primary,
-                          size: 20,
+                      Semantics(
+                        identifier: 'anymex-header-search-toggle',
+                        label: context.l10n.search,
+                        button: true,
+                        child: IconButton(
+                          onPressed: _toggleSearch,
+                          icon: Icon(
+                            IconlyLight.search,
+                            color: theme.colorScheme.primary,
+                            size: 20,
+                          ),
                         ),
                       ),
                     if (widget.action != null) widget.action!,
