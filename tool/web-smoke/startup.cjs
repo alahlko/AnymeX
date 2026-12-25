@@ -536,7 +536,17 @@ async function verifyMobileNovelTabPreference(smoke) {
   const settingsSearch = page.getByRole('textbox').first();
   await settingsSearch.waitFor({ state: 'visible', timeout: 10000 });
   await settingsSearch.click();
+  await page.waitForFunction(
+    () => document.activeElement?.getAttribute('data-semantics-role') === 'text-field',
+    null,
+    { timeout: 10000 },
+  );
   await page.keyboard.type('UI Components');
+  assert.equal(
+    await settingsSearch.inputValue(),
+    'UI Components',
+    'mobile: browser keyboard did not enter the settings search query',
+  );
   await page.getByText('UI Components', { exact: true }).last().click();
   await page.getByText('Reorder Navigation Tabs', { exact: true }).last().click();
   await clickIdentifier(page, 'anymex-show-nav-tab-novel');
