@@ -278,8 +278,10 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
   );
   await defaultCollection.waitFor({ state: 'visible', timeout: 20000 });
   await defaultCollection.click();
-  await defaultCollection
-    .locator('[aria-checked="true"]')
+  await page
+    .locator(
+      '[flt-semantics-identifier="anymex-collection-list-Default"][aria-checked="true"]',
+    )
     .waitFor({ state: 'attached', timeout: 10000 });
   await page.getByText('Save', { exact: true }).last().click();
   await assertNoRuntimeError(page, pageErrors);
@@ -315,7 +317,9 @@ async function verifyBrowserCollectionsJourney(smoke, itemType) {
     '[flt-semantics-identifier="anymex-collection-list-Default"]',
   );
   await savedCollection.waitFor({ state: 'visible', timeout: 20000 });
-  const checkedCollection = savedCollection.locator('[aria-checked="true"]');
+  const checkedCollection = page.locator(
+    '[flt-semantics-identifier="anymex-collection-list-Default"][aria-checked="true"]',
+  );
   await checkedCollection.waitFor({ state: 'attached', timeout: 10000 });
   await savedCollection.click();
   await page.getByText('Save', { exact: true }).last().click();
