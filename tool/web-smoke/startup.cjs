@@ -23,7 +23,10 @@ function flutterPreferenceScript() {
   }
 }
 
-async function enableFlutterAccessibility(page) {
+async function enableFlutterAccessibility(
+  page,
+  expectedIdentifier = 'anymex-onboarding-next',
+) {
   const prompt = page.getByRole('button', { name: /enable accessibility/i });
   if (await prompt.count()) {
     await prompt.focus();
@@ -31,7 +34,7 @@ async function enableFlutterAccessibility(page) {
   }
 
   await page
-    .locator('[flt-semantics-identifier="anymex-onboarding-next"]')
+    .locator(`[flt-semantics-identifier="${expectedIdentifier}"]`)
     .waitFor({ state: 'visible', timeout: 30000 });
 }
 
@@ -162,7 +165,7 @@ async function verifyProfileJourney(smoke) {
   await clickIdentifier(page, 'anymex-navigate-back');
   await page.reload({ waitUntil: 'domcontentloaded' });
   await page.locator('flutter-view').waitFor({ timeout: 30000 });
-  await enableFlutterAccessibility(page);
+  await enableFlutterAccessibility(page, profileIdentifier);
   await clickIdentifier(page, profileIdentifier);
   const incognito = page.locator(
     '[flt-semantics-identifier="anymex-incognito"]',
