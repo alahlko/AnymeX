@@ -547,8 +547,11 @@ async function verifyMobileNovelTabPreference(smoke) {
     'UI Components',
     'mobile: browser keyboard did not enter the settings search query',
   );
-  await page.getByText('UI Components', { exact: true }).last().click();
-  await page.getByText('Reorder Navigation Tabs', { exact: true }).last().click();
+  await clickIdentifier(
+    page,
+    'anymex-settings-search-result-interface_layout_styling_ui_components',
+  );
+  await clickIdentifier(page, 'anymex-reorder-navigation-tabs');
   await clickIdentifier(page, 'anymex-show-nav-tab-novel');
   await page.getByText('Save', { exact: true }).last().click();
 

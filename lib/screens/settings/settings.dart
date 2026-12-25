@@ -146,23 +146,29 @@ class _SettingsPageState extends State<SettingsPage> {
         return AnymeXSectionBuilder(
           title: settingsLabel(context.l10n, category),
           children: items
-              .map((item) => AnymeXTile(
-                    leading: _buildSearchLeading(context, item),
-                    title: settingsLabel(context.l10n, item.title),
-                    badge: item.title == 'App Language'
-                        ? AnymeXBadge.newBadge(context)
-                        : null,
-                    subtitle: settingsLabel(context.l10n, item.section ?? category),
-                    onTap: () async {
-                      final builder = SettingsRegistry.categoryRoutes[category];
-                      if (builder != null) {
-                        await navigate(() => SettingsHighlightProvider(
-                              highlightTitle: item.targetTitle,
-                              expansionTitle: item.section,
-                              child: builder(),
-                            ));
-                      }
-                    },
+              .map((item) => Semantics(
+                    identifier: 'anymex-settings-search-result-${item.id}',
+                    button: true,
+                    child: AnymeXTile(
+                      leading: _buildSearchLeading(context, item),
+                      title: settingsLabel(context.l10n, item.title),
+                      badge: item.title == 'App Language'
+                          ? AnymeXBadge.newBadge(context)
+                          : null,
+                      subtitle:
+                          settingsLabel(context.l10n, item.section ?? category),
+                      onTap: () async {
+                        final builder =
+                            SettingsRegistry.categoryRoutes[category];
+                        if (builder != null) {
+                          await navigate(() => SettingsHighlightProvider(
+                                highlightTitle: item.targetTitle,
+                                expansionTitle: item.section,
+                                child: builder(),
+                              ));
+                        }
+                      },
+                    ),
                   ))
               .toList(),
         );

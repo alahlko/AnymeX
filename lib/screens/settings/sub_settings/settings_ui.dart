@@ -121,12 +121,16 @@ class _SettingsUiState extends State<SettingsUi> {
                               settings.useLegacyNavbar = isLegacy;
                             },
                           ),
-                          AnymeXTile(
-                            icon: Icons.reorder_rounded,
-                            title: context.l10n.reorderNavigationTabs,
-                            subtitle:
-                                context.l10n.dragAndDropToReorderNavigation,
-                            onTap: () => _showReorderTabsDialog(context),
+                          Semantics(
+                            identifier: 'anymex-reorder-navigation-tabs',
+                            button: true,
+                            child: AnymeXTile(
+                              icon: Icons.reorder_rounded,
+                              title: context.l10n.reorderNavigationTabs,
+                              subtitle:
+                                  context.l10n.dragAndDropToReorderNavigation,
+                              onTap: () => _showReorderTabsDialog(context),
+                            ),
                           ),
                           Builder(builder: (context) {
                             final tabs = settings.navigationTabOrder;
