@@ -39,6 +39,8 @@ class LibraryController extends GetxController {
 
   StreamSubscription? _streamSubscription;
   StreamSubscription? _customListsSubscription;
+  int _sourceStreamGeneration = 0;
+  int _customListsSubscriptionGeneration = 0;
   final rawItems = <OfflineMedia>[].obs;
   final customListNames = <String>[].obs;
   final customLists = <CustomList>[].obs;
@@ -91,16 +93,22 @@ class LibraryController extends GetxController {
 
   void _setupCustomListsSubscription() {
     _customListsSubscription?.cancel();
+    final requestedType = type.value;
+    final generation = ++_customListsSubscriptionGeneration;
     _customListsSubscription = offlineStorage
-        .watchCustomLists(type.value)
+        .watchCustomLists(requestedType)
         .listen((lists) {
+      if (generation != _customListsSubscriptionGeneration ||
+          requestedType != type.value) {
+        return;
+      }
       final oldSelectedName = selectedListIndex.value >= 0 &&
               selectedListIndex.value < customListNames.length
           ? customListNames[selectedListIndex.value]
           : null;
       final filteredLists = lists
           .where((list) =>
-              list.mediaTypeIndex == type.value.index &&
+              list.mediaTypeIndex == requestedType.index &&
               !offlineStorage.isCustomListHidden(
                 list.listName,
                 list.mediaTypeIndex,
@@ -148,11 +156,15 @@ class LibraryController extends GetxController {
 
   Future<void> _updateSourceStream() async {
     _streamSubscription?.cancel();
+    final requestedType = type.value;
+    final requestedListIndex = selectedListIndex.value;
+    final generation = ++_sourceStreamGeneration;
     isLoading.value = true;
     rawItems.value = [];
 
-    if (selectedListIndex.value != -1) {
-      if (customListNames.isEmpty || selectedListIndex.value >= customListNames.length) {
+    if (requestedListIndex != -1) {
+      if (customListNames.isEmpty ||
+          requestedListIndex >= customListNames.length) {
         rawItems.clear();
         isLoading.value = false;
         return;
@@ -160,17 +172,22 @@ class LibraryController extends GetxController {
     }
 
     Stream<List<OfflineMedia>> stream;
-    if (selectedListIndex.value == -1) {
+    if (requestedListIndex == -1) {
       stream = getLibraryStream();
     } else {
-      final selectedListName = customListNames[selectedListIndex.value];
-      stream = getCustomListStream(selectedListName, type.value);
+      final selectedListName = customListNames[requestedListIndex];
+      stream = getCustomListStream(selectedListName, requestedType);
     }
 
     _streamSubscription = stream.listen((items) {
-      if (selectedListIndex.value == -1) {
+      if (generation != _sourceStreamGeneration ||
+          requestedType != type.value ||
+          requestedListIndex != selectedListIndex.value) {
+        return;
+      }
+      if (requestedListIndex == -1) {
         final filtered = items
-            .where((e) => e.hasRequiredHistoryMedia(type.value))
+            .where((e) => e.hasRequiredHistoryMedia(requestedType))
             .toList();
         rawItems.value = filtered;
       } else {
@@ -178,12 +195,15 @@ class LibraryController extends GetxController {
       }
       isLoading.value = false;
     }, onError: (e) {
+      if (generation != _sourceStreamGeneration) return;
       isLoading.value = false;
     });
   }
 
   @override
   void onClose() {
+    _sourceStreamGeneration++;
+    _customListsSubscriptionGeneration++;
     _streamSubscription?.cancel();
     _customListsSubscription?.cancel();
     searchController.dispose();
