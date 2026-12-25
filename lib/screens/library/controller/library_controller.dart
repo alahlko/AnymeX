@@ -321,24 +321,40 @@ class LibraryController extends GetxController {
     if (type.value == typ) return;
 
     _isSwitchingCategory = true;
-    Future.microtask(savePreferences);
+    try {
+      type.value = typ;
 
-    type.value = typ;
+      final isLegacy = Get.isRegistered<Settings>()
+          ? Get.find<Settings>().useLegacyNavbar
+          : false;
+      final savedListIndex =
+          DynamicKeys.libraryLastListIndex.get<int>(type.value.name, 0);
+      selectedListIndex.value =
+          (!isLegacy && savedListIndex == -1) ? 0 : savedListIndex;
+      gridCount.value =
+          DynamicKeys.libraryGridSize.get<int>(type.value.name, 0);
 
-    final isLegacy = Get.isRegistered<Settings>()
-        ? Get.find<Settings>().useLegacyNavbar
-        : false;
-    final savedListIndex =
-        DynamicKeys.libraryLastListIndex.get<int>(type.value.name, 0);
-    selectedListIndex.value =
-        (!isLegacy && savedListIndex == -1) ? 0 : savedListIndex;
-    gridCount.value = DynamicKeys.libraryGridSize.get<int>(type.value.name, 0);
-
-    if (searchQuery.isNotEmpty) {
-      searchController.clear();
-      searchQuery.value = '';
+      if (searchQuery.isNotEmpty) {
+        searchController.clear();
+        searchQuery.value = '';
+      }
+      _loadSortPrefs();
+    } catch (error, stackTrace) {
+      _logWebLibrarySmoke(
+        'category-preferences-error controller=$hashCode '
+        'type=${typ.name} error=${error.runtimeType}:$error',
+      );
+      Logger.e(
+        'Failed to load library preferences for ${typ.name}',
+        error: error,
+        stackTrace: stackTrace,
+        loggerName: 'LIBRARY',
+      );
+      selectedListIndex.value = 0;
+      gridCount.value = 0;
+      currentSort.value = SortType.lastAdded;
+      isAscending.value = false;
     }
-    _loadSortPrefs();
     _isSwitchingCategory = false;
     rawItems.clear();
     isLoading.value = true;
