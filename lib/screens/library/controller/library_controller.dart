@@ -379,17 +379,29 @@ class LibraryController extends GetxController {
       'category-switching-reset controller=$hashCode '
       'switching=$_isSwitchingCategory',
     );
-    isLoading.value = true;
-    rawItems.clear();
-    _logWebLibrarySmoke(
-      'category-items-cleared controller=$hashCode',
-    );
+    _setupCustomListsSubscription();
+    try {
+      isLoading.value = true;
+      _logWebLibrarySmoke('category-loading-set controller=$hashCode');
+      rawItems.clear();
+      _logWebLibrarySmoke('category-items-cleared controller=$hashCode');
+    } catch (error, stackTrace) {
+      _logWebLibrarySmoke(
+        'category-ui-reset-error controller=$hashCode '
+        'error=${error.runtimeType}:$error',
+      );
+      Logger.e(
+        'Failed to reset library items for ${typ.name}',
+        error: error,
+        stackTrace: stackTrace,
+        loggerName: 'LIBRARY',
+      );
+    }
 
     _logWebLibrarySmoke(
       'category-switched controller=$hashCode current=${type.value.name} '
       'listIndex=${selectedListIndex.value}',
     );
-    _setupCustomListsSubscription();
 
     Future.microtask(savePreferences);
   }
