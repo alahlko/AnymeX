@@ -535,10 +535,17 @@ async function verifyMobileNovelTabPreference(smoke) {
   const interfaceLayout = page
     .getByText('Interface & Layout', { exact: true })
     .first();
+  await page.mouse.move(195, 600);
   for (let attempt = 0; attempt < 12; attempt += 1) {
     if (await interfaceLayout.isVisible()) break;
     await page.mouse.wheel(0, 640);
     await page.waitForTimeout(150);
+  }
+  if (!(await interfaceLayout.isVisible())) {
+    const settingsText = await page.locator('body').innerText().catch(() => '');
+    throw new Error(
+      `Settings layout category did not become visible after scrolling: ${settingsText.slice(0, 1800)}`,
+    );
   }
   await interfaceLayout.click({ timeout: 10000 });
   await page.getByText('Reorder Navigation Tabs', { exact: true }).last().click();
