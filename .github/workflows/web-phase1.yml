@@ -20,7 +20,7 @@ jobs:
     timeout-minutes: 30
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: subosito/flutter-action@v2
         with:
@@ -140,7 +140,7 @@ jobs:
             printf 'dart_version=%s\n' "$(dart --version 2>&1)"
           } > build/web/build-info.txt
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: success()
         with:
           name: anymex-web-${{ github.sha }}
