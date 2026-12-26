@@ -215,7 +215,11 @@ class _LibraryContent extends StatelessWidget {
 
       final data = controller.processedItems;
       if (data.isEmpty) {
-        return const SliverToBoxAdapter(child: EmptyLibrary());
+        return SliverToBoxAdapter(
+          child: EmptyLibrary(
+            isHistory: controller.selectedListIndex.value == -1,
+          ),
+        );
       }
 
       if (controller.selectedListIndex.value == -1) {

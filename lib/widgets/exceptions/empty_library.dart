@@ -21,7 +21,14 @@ class EmptyLibrary extends StatelessWidget {
         const SizedBox(
           height: 20,
         ),
-        AnymeXText(isHistory ? context.l10n.yourHistoryIsEmpty : context.l10n.libraryEmpty)
+        Semantics(
+          identifier: isHistory ? 'anymex-history-empty' : 'anymex-library-empty',
+          child: AnymeXText(
+            isHistory
+                ? context.l10n.yourHistoryIsEmpty
+                : context.l10n.libraryEmpty,
+          ),
+        ),
       ],
     );
   }
